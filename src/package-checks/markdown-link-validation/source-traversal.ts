@@ -3,7 +3,7 @@ import { setImmediate } from "node:timers/promises";
 import type { CompiledTargetPathRule } from "./target-path-rules.ts";
 import type {
   MarkdownLinkSource,
-  MarkdownLocalResolution,
+  SettledMarkdownLocalResolution,
   MarkdownLocalResolutionRequest,
   MarkdownLocalResolver
 } from "./local-resolution.ts";
@@ -135,7 +135,7 @@ function exceedsOccurrenceBudget(count: number, limit: number | false): boolean 
 
 async function settleReferenceCandidates(
   references: readonly MarkdownSourceReference[],
-  resolutions: readonly MarkdownLocalResolution[],
+  resolutions: readonly SettledMarkdownLocalResolution[],
   run: MarkdownTraversalRun
 ): Promise<MarkdownLinkRecordCandidate[] | MarkdownLinkValidationUnavailable> {
   const candidates: MarkdownLinkRecordCandidate[] = [];

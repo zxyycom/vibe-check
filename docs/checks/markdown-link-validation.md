@@ -81,7 +81,7 @@ const docsLinks = markdownLinkValidation({
 - `files` 遵循[共享 files 选择语义](../guides/collecting-project-files.md#共享的-files-选择语义)。只有大小写不敏感的
   `.md` / `.markdown` 成为 sources；其它 selected paths 发布拒绝 Finding。direct targets 仅供 resolution，不扩大 source selection。
 - `targetPathGroups` 配置哪些来源文档不能引用哪些项目内路径。省略或传入空映射均不启用此策略。
-- `findingPolicy` 为 `blocking | non-blocking`，默认 `non-blocking`，只决定本 Check 的普通链接 Finding 是否导致失败，不改写 Run、aggregation 或 Gate outcome；Records 与计数不随 policy 改变。
+- `findingPolicy` 为 `blocking | non-blocking`，默认 `non-blocking`。它决定普通 Finding 是否使本 Check 失败，不改变 Records 与计数。Run 的整体结论由聚合策略根据各 Check 的 outcome 得出。
 - `requireExistingTargets` 控制是否将缺失的本地目标报告为 `missing-target`；关闭它不会关闭路径规则。
 - `validateSameDocumentAnchors` / `validateCrossDocumentAnchors` 分别控制当前文档与直接 Markdown target 的 heading
   lookup。
@@ -227,8 +227,7 @@ Check 先读取全部选中的 Markdown 并登记 occurrences，再分类目的�
 
 ## 效果与结果
 
-没有 normal link finding 时 outcome 为 `passed`；有 normal link finding 时，`findingPolicy: "blocking"` 为 `failed`，
-`findingPolicy: "non-blocking"` 为 `passed`。input rejection 固定 non-blocking，不受该 policy 影响。
+有选中输入且检查正常完成时，没有普通 Finding 就是 `passed`；发现完整性问题或路径违规时，`blocking` 得到 `failed`，`non-blocking` 仍得到 `passed`。被拒绝的输入固定为 non-blocking，不受该配置影响。
 两种 policy 保留相同 final data 与每 Finding 一条 Record。正常 final data 恰为：
 
 ```ts
@@ -293,7 +292,7 @@ path 或 fragment。
 
 明细按来源文档和引用顺序呈现。同一引用先给出完整性问题，再给出路径违规；后者按 `matchedRules` 的顺序附上每条提示。普通明细给出来源路径、起始行列、引用种类和原因；拒绝输入的明细排在最后，只给出所选项目相对路径。
 
-[明细上限](../guides/presenting-findings.md)按 Finding 而非规则数计算；被省略的明细不会调用提示函数，Record 仍保留完整范围、安全目标和命中规则。不要用消息位置去索引机器记录：[机器输出](../output.md#字段与完整集合验证)中的 `records.ndjson` 按 `{ checkId, id }` 排序，不是明细呈现顺序。
+从 `result.checkMessages` 按 `checkId` 读取本项提示。[明细上限](../guides/presenting-findings.md)按 Finding 而非规则数计算；省略明细不删除 Record。路径违规明细被省略时不会调用提示函数，仍可从该 Record 读取 `matchedRules`。不要用消息位置去索引机器记录：[机器输出](../output.md#字段与完整集合验证)中的 `records.ndjson` 按 `{ checkId, id }` 排序，不是明细呈现顺序。
 
 `unavailable` 使用对应 `reason.code` 提供可操作的 error message；无 Finding 的 `passed` 与 `not-applicable` 不额外生成 Finding 提示。
 

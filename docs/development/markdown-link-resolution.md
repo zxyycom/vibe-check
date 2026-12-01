@@ -45,9 +45,9 @@ resolver 再独立分类每条目的地，聚合节点存在性、类型、标�
 
 ### 按引用匹配项目内目标路径
 
-`target-path-rules.ts` 在已接受的 source 集合上筛选各组，并编译该组的规则；不再枚举文件。同一目标可能由不同组的文档引用，因此规则按边判定，不挂在共享目标节点上。
+`target-path-rules.ts` 在已接受的来源中筛选各组、编译规则。不同来源可以对同一目标采用不同规则，因此匹配按引用进行，不挂在共享目标节点上。
 
-`records.ts` 消费已有完整性结果：仅在引用含显式路径且结果携带项目内描述时，对描述的逻辑 `target.path` 匹配。原始地址只用于区分 `#section` 与 `./self.md#section` 等同文档写法，不用于重建匹配路径。这样既保留软链接的逻辑名称，也不会把根外描述还原成宿主路径。每条边的所有命中汇成一条额外 Record，不增加目标观察或预算计费。
+resolver 返回整批结算结果或一次失败。`target-path-rules.ts` 只对含显式路径且可公开的逻辑 `target.path` 运行正则，保留符号链接的逻辑名称。原始地址只用于区分 `#section` 与 `./self.md#section` 等同文档写法。`records.ts` 保留完整性 Finding，并把该引用的所有规则命中合成一条额外 Record，无需再次读取目标或计费。
 
 构造器按组和规则 ID 单独绑定提示函数，只有 `finding-messages.ts` 在呈现对应明细时使用它们；Worker、JSON options 和 parse-facts cache 都不承载函数。缓存命中复用解析事实，本次路径匹配仍重新执行。公开配置、回调输入及输出见[目标路径规则](../checks/markdown-link-validation.md#按来源文档禁用目标路径)和[效果与结果](../checks/markdown-link-validation.md#效果与结果)。
 

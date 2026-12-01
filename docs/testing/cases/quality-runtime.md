@@ -277,11 +277,13 @@ Owner: `docs/checks/markdown-link-validation.md#按来源文档禁用目标路�
 Entities:
 
 - `bun|src/package-checks/markdown-link-validation/target-path-rules.test.ts|Markdown Link target path rules > settles integrity and sorted overlapping path matches on selected occurrences`
+- `bun|src/package-checks/markdown-link-validation/target-path-options.test.ts|Markdown Link path-policy options > binds callbacks by group and rule while honoring replacement data`
 - `bun|src/package-checks/markdown-link-validation/target-path-rules.test.ts|Markdown Link target path rules > checks explicit logical paths but never gives a rule remote, fragment-only or escaping targets`
 - `bun|src/package-checks/markdown-link-validation/target-path-rules.test.ts|Markdown Link target path rules > falls back per matched rule and calls suggestions only for presented findings`
   Proves:
 - 只在顶层选中且匹配组的来源中，按规范化的显式项目路径匹配；引用式图片、含查询的路径、显式指向当前文件的链接可被命中。纯锚点、远程地址、直接或经符号链接越界的目标不交给策略回调，完整性判定仍独立。
 - 同一引用命中多组只增加一条路径 Record，并按组、规则 ID 排列全部命中。缺失目标保留原 Record，再跟随违规 Record；两者共享位置，引用与目标预算不重复计费。构造后修改输入不会改变冻结的规则选择与捕获的回调。
+- 两组使用同名规则时，替换匹配表达式后仍各自调用构造时绑定的函数；替换某组的静态提示只覆盖该组的回调。函数不进入可序列化的 options。
 - 一条明细按命中顺序给出静态和函数建议；抛错、空白结果或未设提示时仍保留带组及规则 ID 的回退。超限按 Finding 而非规则计数，省略明细的回调不执行，Record 仍包含全部命中。
 
 ## Case AUX-QUALITY-CACHE-001: Duplicate cache identity is stable

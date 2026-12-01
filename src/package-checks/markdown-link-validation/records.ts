@@ -1,23 +1,21 @@
-import {
-  localPathComponent,
-  type MarkdownLinkIntegrityReason,
-  type MarkdownLocalResolution,
-  type MarkdownSafeTargetDescriptor
+import type {
+  MarkdownLinkIntegrityReason,
+  SettledMarkdownLocalResolution,
+  MarkdownSafeTargetDescriptor
 } from "./local-resolution.ts";
-import type { CompiledTargetPathRule, MatchedTargetPathRule } from "./target-path-rules.ts";
+import {
+  matchTargetPathViolation,
+  type CompiledTargetPathRule,
+  type TargetPathViolation
+} from "./target-path-rules.ts";
 import type { MarkdownLinkOccurrence, MarkdownSourceRange } from "./markdown-parser.ts";
 
 /** Markdown 引用 Finding 的完整原因集合。 */
-export type MarkdownLinkFindingReason = MarkdownLinkIntegrityReason | "forbidden-target-path";
+export type MarkdownLinkFindingReason = LinkFinding["reason"];
 
-type ProjectTarget = Exclude<MarkdownSafeTargetDescriptor, { kind: "outside-project-root" }>;
 type LinkFinding =
   | Readonly<{ reason: MarkdownLinkIntegrityReason; target: MarkdownSafeTargetDescriptor }>
-  | Readonly<{
-      reason: "forbidden-target-path";
-      target: ProjectTarget;
-      matchedRules: readonly MatchedTargetPathRule[];
-    }>;
+  | TargetPathViolation;
 
 /** 一条本地 Markdown link finding supplemental Record 的 data。 */
 export type MarkdownLinkFindingRecordData = LinkFinding &
@@ -62,7 +60,7 @@ export interface MarkdownSourceReference {
 export function appendMarkdownLinkRecords(
   candidates: MarkdownLinkRecordCandidate[],
   reference: MarkdownSourceReference,
-  resolution: MarkdownLocalResolution,
+  resolution: SettledMarkdownLocalResolution,
   rules: readonly CompiledTargetPathRule[] | undefined
 ): void {
   if (resolution.kind !== "finding" && resolution.kind !== "valid") return;
@@ -70,22 +68,8 @@ export function appendMarkdownLinkRecords(
   if (resolution.kind === "finding") {
     candidates.push(linkRecord(reference, { reason: resolution.reason, target }));
   }
-  if (rules === undefined || target.kind === "outside-project-root") return;
-  if (
-    target.kind === "same-document" &&
-    localPathComponent(reference.occurrence.rawDestination) === ""
-  )
-    return;
-  const matchedRules = rules.filter(({ pattern }) => pattern.test(target.path)).map(({ id }) => id);
-  if (matchedRules.length > 0) {
-    candidates.push(
-      linkRecord(reference, {
-        reason: "forbidden-target-path",
-        target,
-        matchedRules: Object.freeze(matchedRules)
-      })
-    );
-  }
+  const violation = matchTargetPathViolation(rules, target, reference.occurrence.rawDestination);
+  if (violation !== undefined) candidates.push(linkRecord(reference, violation));
 }
 
 function linkRecord(

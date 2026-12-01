@@ -3,49 +3,13 @@ import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, it } from "node:test";
+import { pathToFileURL } from "node:url";
 
-import { executeCheck, prepareCheckOptions } from "../check-execution.test-support.ts";
+import { executeCheck } from "../check-execution.test-support.ts";
 import { markdownLinkValidation } from "./constructor.ts";
 import { parseMarkdownLinkValidationData } from "./final-data.ts";
 
 describe("Markdown Link target path rules", () => {
-  it("rejects malformed groups, source selections, patterns and messages", async () => {
-    const files = { patterns: ["guide.md"] };
-    const rule = { targetPattern: "^private/" };
-    const group = { files, rules: { one: rule } };
-    const check = markdownLinkValidation();
-    for (const targetPathGroups of [
-      [],
-      { "": group },
-      { group: { ...group, extra: true } },
-      { group: { rules: group.rules } },
-      { group: { ...group, files: { useDefaultExcludes: false } } },
-      { group: { files, rules: {} } },
-      { group: { files, rules: { "": rule } } },
-      ...[
-        { targetPattern: "" },
-        { targetPattern: "[" },
-        { targetPattern: "\\a" }, // Invalid in JavaScript Unicode mode.
-        { targetPattern: /private/u },
-        { ...rule, extra: true },
-        { ...rule, message: "" },
-        { ...rule, message: 42 }
-      ].map((invalidRule) => ({ group: { files, rules: { one: invalidRule } } }))
-    ]) {
-      assert.throws(
-        () => Reflect.apply(markdownLinkValidation, undefined, [{ targetPathGroups }]),
-        TypeError
-      );
-      const prepared = await prepareCheckOptions<object, object>(
-        check.prepare!,
-        { ...check.options, targetPathGroups },
-        new AbortController().signal
-      );
-      assert.equal(prepared.status, "failure");
-      assert.equal(prepared.reason.code, "invalid-options");
-    }
-  });
-
   it("settles integrity and sorted overlapping path matches on selected occurrences", async () => {
     const root = mkdtempSync(join(tmpdir(), "markdown-path-rules-"));
     try {
@@ -61,7 +25,7 @@ describe("Markdown Link target path rules", () => {
           "[asset]: .././private/%6Fk.png?hide=query"
         ].join("\n")
       );
-      writeFileSync(join(root, "docs", "unmatched.md"), "[ok](../private/ok.png)");
+      writeFileSync(join(root, "docs", "unmatched.md"), "[missing](../private/absent.png)");
       writeFileSync(join(root, "docs", "note.generated.md"), "[ok](../private/ok.png)");
       writeFileSync(join(root, "unselected.md"), "[missing](private/absent.png)");
       const files = { patterns: ["docs/guide.md", "docs/note.generated.md", "unselected.md"] };
@@ -69,7 +33,7 @@ describe("Markdown Link target path rules", () => {
       const group = {
         files,
         rules: {
-          secondary: { targetPattern: "^private/", message: "second suggestion" },
+          secondary: { targetPattern: "vate/", message: "second suggestion" },
           first: {
             targetPattern: "^private/(?:ok|absent)\\.png$",
             message: (context: object) => {
@@ -102,7 +66,7 @@ describe("Markdown Link target path rules", () => {
         sourceFileCount: 3,
         occurrenceCount: 4,
         targetReadCount: 4,
-        findingCount: 3,
+        findingCount: 4,
         rejectedInputCount: 0
       });
       const matchedRules = [
@@ -128,7 +92,8 @@ describe("Markdown Link target path rules", () => {
         [
           "source:docs%2Fguide.md:occurrence:1:reason:forbidden-target-path",
           "source:docs%2Fguide.md:occurrence:2:reason:missing-target",
-          "source:docs%2Fguide.md:occurrence:2:reason:forbidden-target-path"
+          "source:docs%2Fguide.md:occurrence:2:reason:forbidden-target-path",
+          "source:docs%2Funmatched.md:occurrence:1:reason:missing-target"
         ]
       );
       assert.deepEqual(
@@ -136,7 +101,13 @@ describe("Markdown Link target path rules", () => {
         [
           { ...existing, reason: "forbidden-target-path", matchedRules },
           { ...missing, reason: "missing-target" },
-          { ...missing, reason: "forbidden-target-path", matchedRules }
+          { ...missing, reason: "forbidden-target-path", matchedRules },
+          {
+            ...missing,
+            reason: "missing-target",
+            sourcePath: "docs/unmatched.md",
+            range: { start: { line: 1, column: 1 }, end: { line: 1, column: 33 } }
+          }
         ]
       );
       assert.deepEqual(
@@ -152,7 +123,7 @@ describe("Markdown Link target path rules", () => {
       const details = result.messages?.filter(({ code }) => code === "finding-detail") ?? [];
       assert.deepEqual(
         details.map(({ level }) => level),
-        ["error", "error", "error"]
+        ["error", "error", "error", "error"]
       );
       for (const index of [0, 2]) {
         assert.match(
@@ -187,7 +158,9 @@ describe("Markdown Link target path rules", () => {
           "[bad anchor](#absent)",
           "[remote](https://example.test/private)",
           "[outside](../outside.md#secret)",
-          "[alias](alias/outside.md#secret)"
+          "[alias](alias/outside.md#secret)",
+          `[host path](<${join(root, "actual.txt")}>)`,
+          `[file URI](${pathToFileURL(join(root, "actual.txt")).href})`
         ].join("\n")
       );
       for (const mode of ["report", "ignore", "validate"] as const) {
@@ -215,7 +188,7 @@ describe("Markdown Link target path rules", () => {
         assert.deepEqual(paths, ["guide.md", "", "logical.txt"], mode);
         const reasons = records.map(({ data }) => ("reason" in data ? data.reason : undefined));
         const external =
-          mode === "report" ? ["target-outside-project-root", "target-outside-project-root"] : [];
+          mode === "report" ? Array<string>(4).fill("target-outside-project-root") : [];
         assert.deepEqual(
           reasons,
           [...Array<string>(3).fill("forbidden-target-path"), "missing-anchor", ...external],

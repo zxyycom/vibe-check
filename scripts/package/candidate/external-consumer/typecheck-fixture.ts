@@ -315,7 +315,8 @@ const definition: ProjectDefinition = defineConfig({
             message: (match) => {
               // @ts-expect-error callbacks cannot replace the project-relative target.
               match.targetPath = "/host/path";
-              return [match.sourcePath, match.targetPath, match.groupId, match.ruleId].join(" ");
+              const parts: readonly string[] = [match.sourcePath, match.targetPath, match.groupId, match.ruleId];
+              return parts.join(" ");
             }
           } }
         }

@@ -7,6 +7,8 @@ import { readRootContainedMarkdownSource } from "./source-reader.ts";
 import {
   unavailable,
   type MarkdownLocalResolution,
+  type MarkdownLocalResolutionBatch,
+  type SettledMarkdownLocalResolution,
   type MarkdownLocalResolutionRequest,
   type MarkdownLocalResolver
 } from "./local-resolution.ts";
@@ -104,7 +106,7 @@ export class LinkLocalResolver implements MarkdownLocalResolver {
   /** Every source is loaded first; registration aggregates all target demand before observation. */
   async resolveAll(
     requests: readonly MarkdownLocalResolutionRequest[]
-  ): Promise<readonly MarkdownLocalResolution[] | TargetUnavailable> {
+  ): Promise<MarkdownLocalResolutionBatch> {
     const registered = await this.#registerEdges(requests);
     if ("kind" in registered) {
       return registered;
@@ -161,16 +163,15 @@ export class LinkLocalResolver implements MarkdownLocalResolver {
     return { edges, batches };
   }
 
-  async #settleEdges(
-    edges: readonly ReferenceEdge[]
-  ): Promise<readonly MarkdownLocalResolution[] | TargetUnavailable> {
-    const resolutions: MarkdownLocalResolution[] = [];
+  async #settleEdges(edges: readonly ReferenceEdge[]): Promise<MarkdownLocalResolutionBatch> {
+    const resolutions: SettledMarkdownLocalResolution[] = [];
     for (const [index, edge] of edges.entries()) {
-      resolutions.push(
+      const resolution =
         "kind" in edge
           ? edge
-          : settleTargetEdge(edge, this.#canonicalProjectRoot, this.#headingSlugMemo)
-      );
+          : settleTargetEdge(edge, this.#canonicalProjectRoot, this.#headingSlugMemo);
+      if (resolution.kind === "unavailable") return resolution;
+      resolutions.push(resolution);
       if ((index + 1) % 256 === 0 && !(await this.#checkpoint())) {
         return unavailable("target-unavailable");
       }

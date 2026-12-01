@@ -62,7 +62,7 @@ export interface MarkdownLinkValidationOptions<
   readonly targetPathGroups?: Readonly<Record<string, MarkdownLinkTargetPathGroup>>;
   /** local-reference finding 是否使本 Check failed；省略时为 non-blocking。 */
   readonly findingPolicy?: FindingPolicy;
-  /** `false` 时缺失的本地文件或目录不构成 finding。 */
+  /** `false` 时不报告 `missing-target`；缺失目标仍可能违反目标路径规则。 */
   readonly requireExistingTargets?: boolean;
   /** 是否检查 `#anchor` 对当前 Markdown 文档标题的引用。 */
   readonly validateSameDocumentAnchors?: boolean;

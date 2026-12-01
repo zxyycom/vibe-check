@@ -36,9 +36,7 @@ interface MarkdownLocalResolver {
   resolve(request: MarkdownLocalResolutionRequest): Promise<MarkdownLocalResolution>;
   resolveAll(
     requests: readonly MarkdownLocalResolutionRequest[]
-  ): Promise<
-    readonly MarkdownLocalResolution[] | Extract<MarkdownLocalResolution, { kind: "unavailable" }>
-  >;
+  ): Promise<MarkdownLocalResolutionBatch>;
   finalize(): Promise<void>;
   readonly finalizationFailed: boolean;
   readonly targetReadCount: number;
@@ -76,6 +74,11 @@ type MarkdownLocalResolution =
       readonly target: MarkdownSafeTargetDescriptor;
     }>
   | Readonly<{ readonly kind: "unavailable"; readonly reason: MarkdownLocalResolutionReason }>;
+
+type SettledMarkdownLocalResolution = Exclude<MarkdownLocalResolution, { kind: "unavailable" }>;
+type MarkdownLocalResolutionBatch =
+  | readonly SettledMarkdownLocalResolution[]
+  | Extract<MarkdownLocalResolution, { kind: "unavailable" }>;
 
 type MarkdownSafeTargetDescriptor =
   | Readonly<{
@@ -310,6 +313,8 @@ export function unavailable(
 export type {
   MarkdownLinkSource,
   MarkdownLocalResolution,
+  MarkdownLocalResolutionBatch,
+  SettledMarkdownLocalResolution,
   MarkdownLocalResolutionReason,
   MarkdownLocalResolver,
   MarkdownLocalResolverCreation,

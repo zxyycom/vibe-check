@@ -22,15 +22,13 @@ const DEFAULT_FILES = Object.freeze({
   patterns: Object.freeze(["**/*.[mM][dD]", "**/*.[mM][aA][rR][kK][dD][oO][wW][nN]"])
 });
 
-/** 将可省略 Markdown link policy 物化为完整、冻结的 execution options。 */
-export function resolveMarkdownLinkValidationOptions(value: unknown):
+/** 构造入口已校验并分离顶层字段；这里解析领域值，分别固定执行数据与提示函数。 */
+export function resolveMarkdownLinkValidationOptions(input: Readonly<Record<string, unknown>>):
   | Readonly<{
       options: ResolvedMarkdownLinkValidationOptions;
       callbacks: TargetPathMessageCallbacks;
     }>
   | undefined {
-  const input = snapshotClosedRecord(value);
-  if (!isMarkdownLinkValidationInput(input)) return undefined;
   const limits = resolvedLimits(input.limits);
   const files = resolvedFiles(input.files);
   const findingPolicy = resolveFindingPolicy(input.findingPolicy, DEFAULT_FINDING_POLICY);
@@ -70,29 +68,6 @@ function targetIntegrityOptions(input: Readonly<Record<string, unknown>>) {
     requireNonEmptyDirectories:
       input.requireNonEmptyDirectories === undefined ? false : input.requireNonEmptyDirectories
   };
-}
-
-function isMarkdownLinkValidationInput(
-  input: Readonly<Record<string, unknown>> | undefined
-): input is Readonly<Record<string, unknown>> {
-  return (
-    input !== undefined &&
-    hasRequiredAndOptionalRecordKeys(input, {
-      optional: [
-        "files",
-        "targetPathGroups",
-        "findingPolicy",
-        "requireExistingTargets",
-        "validateSameDocumentAnchors",
-        "validateCrossDocumentAnchors",
-        "rootExternalTargetMode",
-        "requireNonEmptyDirectories",
-        "cache",
-        "limits"
-      ],
-      required: []
-    })
-  );
 }
 
 function resolvedFiles(value: unknown) {

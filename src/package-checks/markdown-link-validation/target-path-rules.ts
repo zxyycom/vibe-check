@@ -1,10 +1,31 @@
 import { selectProjectPaths } from "../project-files/collection.ts";
+import { localPathComponent, type MarkdownSafeTargetDescriptor } from "./local-resolution.ts";
 import type { ResolvedMarkdownLinkValidationOptions } from "./options.ts";
 
-export type MatchedTargetPathRule = Readonly<{ groupId: string; ruleId: string }>;
+type MatchedTargetPathRule = Readonly<{ groupId: string; ruleId: string }>;
+export type TargetPathViolation = Readonly<{
+  reason: "forbidden-target-path";
+  target: Exclude<MarkdownSafeTargetDescriptor, { kind: "outside-project-root" }>;
+  matchedRules: readonly MatchedTargetPathRule[];
+}>;
 export interface CompiledTargetPathRule {
   readonly id: MatchedTargetPathRule;
   readonly pattern: RegExp;
+}
+
+/** 只匹配 resolver 已授权公开的逻辑路径；原始地址仅用于区分显式自链与纯片段。 */
+export function matchTargetPathViolation(
+  rules: readonly CompiledTargetPathRule[] | undefined,
+  target: MarkdownSafeTargetDescriptor,
+  rawDestination: string
+): TargetPathViolation | undefined {
+  if (rules === undefined || target.kind === "outside-project-root") return undefined;
+  if (target.kind === "same-document" && localPathComponent(rawDestination) === "")
+    return undefined;
+  const matchedRules = rules.filter(({ pattern }) => pattern.test(target.path)).map(({ id }) => id);
+  return matchedRules.length === 0
+    ? undefined
+    : { reason: "forbidden-target-path", target, matchedRules: Object.freeze(matchedRules) };
 }
 
 /** Source membership uses the already accepted paths; group and rule order is independent of insertion. */
