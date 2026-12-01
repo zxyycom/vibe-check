@@ -21,7 +21,7 @@
 | 样本 | 基线 → 候选 | 依据与解释 |
 | --- | --- | --- |
 | `errorPropagation` | ND 3 → 0，CCN 保持 4 | 基线通用 nesting 规则将三个 `?` 累计为嵌套；候选从 Rust 的 nesting token 集合移除 `?`，保留 CCN 贡献。 |
-| `shortCircuit` | ND 1 → 0，CCN 保持 2 | 候选跳过 Rust `&&`/`||` 的 ND 路径。公开 ND 本非纯大括号深度，这一变化需要计量口径判断。 |
+| `shortCircuit` | ND 1 → 0，CCN 保持 2 | 候选跳过 Rust `&&`/`\|\|` 的 ND 路径。公开 ND 本非纯大括号深度，这一变化需要计量口径判断。 |
 | `nestedParameters` | 参数数 5 → 3 | 基线把类型内部逗号计入分隔；候选过滤嵌套分隔后得到三个顶层参数。 |
 | `traitDeclaration` | `required` → `defaulted` | 基线等待正文时跨过声明分号，误将后续方法正文归给前一个名称；候选在分号处结束该声明。 |
 | `rawString` | CCN 1 → 2，ND 0 → 1 | 基线 escaped-string 规则把 raw literal 的反斜杠当作转义，吞掉字符串后的 `if`；候选优先消费 raw literal。 |
@@ -47,7 +47,7 @@ fn f(x: [u8; { if 1 < 2 { 1 } else { 2 } }], y: u8) {}
 
 ## 复核命令与验证记录
 
-以下命令在仓库根运行。对比驱动将结果输出到 stdout，核验时可与已保存的 `results.json` 比较。
+本轮用以下命令对比两侧结果。驱动从工作目录读取源码，再在候选进程内应用补丁；复核历史数字时须使用上列基线源码和本报告的驱动、补丁。直接在较新的工作树运行会读到不同源码。输出写到 stdout，可与保存的 `results.json` 比较。
 
 ```sh
 mise exec -- node docs/investigations/_resources/261107-assess-rust-analyzer-user-patch/compare-rust-patch.mjs
@@ -77,5 +77,5 @@ bun test \
   src/package-checks/markdown-lint/findings-cache.test.ts
 ```
 
-Markdown 缓存源码已通过 `getVersion` 读取版本并以 `unknown` 检查结果，实际返回 `0.42.0`；
-既有测试覆盖冷/热缓存及版本不可用时的行为。上述测试成功与 Rust 反例可复现同时成立，故它们尚未提供新增边界的回归保护。
+在上述基线中，Markdown 缓存通过 `getVersion` 读取版本并以 `unknown` 检查结果，实际返回 `0.42.0`。
+当时的测试覆盖冷/热缓存及版本不可用时的行为；它们通过时，Rust 反例仍可复现。

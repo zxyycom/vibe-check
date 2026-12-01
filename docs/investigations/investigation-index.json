@@ -3260,6 +3260,27 @@
         "rust"
       ],
       "title": "Rust 函数指标补丁的修复价值与采用条件"
+    },
+    "261201-verify-rust-function-metrics": {
+      "formedAt": "2026-12-01T08:35:34Z",
+      "name": "verify-rust-function-metrics",
+      "question": "本地 Rust 修正是否解决原补丁的十样本问题，并在来源与实际构建包中保留预期边界？",
+      "relations": [
+        {
+          "summary": "用实际实现、回归与包消费检验原补丁的采用条件",
+          "target": "261107-assess-rust-analyzer-user-patch",
+          "type": "复查"
+        }
+      ],
+      "resourceIds": [],
+      "sourcePath": "261201-verify-rust-function-metrics.md",
+      "tags": [
+        "bug",
+        "function-metrics",
+        "rust",
+        "source-alignment"
+      ],
+      "title": "Rust 函数指标修复的十样本与包消费验证"
     }
   },
   "metadata": {},
@@ -3394,7 +3415,8 @@
       "261024-record-delivery-duplicate-lane-timeout": "sha256:949893b102590be8b31d07dc584b91fa88489463b05c6c1654450bbdad92d5f3",
       "261024-record-worker-host-test-delivery-timeout": "sha256:a58b023011a180a8a218b397559c07b82191759a502e634f2c12a62df90539a9",
       "261105-diagnose-markdownlint-cache-module-resolution": "sha256:984e7c8a115ed1d94ea0c2ec2c6782bcc8b2c970b42937df23afbacd8a855fd5",
-      "261107-assess-rust-analyzer-user-patch": "sha256:4cc33e2bfc20dc5b5a876e7efdad539922ce59583b1770bcdbaacff9d2ab0802"
+      "261107-assess-rust-analyzer-user-patch": "sha256:4cc33e2bfc20dc5b5a876e7efdad539922ce59583b1770bcdbaacff9d2ab0802",
+      "261201-verify-rust-function-metrics": "sha256:30389917d8c215b95de79558cc05799ad1a054ccc0510f6f42906f990b1801c2"
     },
     "metadata": "sha256:ad239f69455040edff99a6eaf4b9225367dda57fc00a297a785bfbc73a34be7b"
   }
