@@ -1,31 +1,25 @@
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { describe, it } from "node:test";
 
-import { canonicalJsonText, collectProjectFiles, defineConfig, run } from "@zxyycom/vibe-check";
-import { createProjectGateDefinition } from "../definition.ts";
-import { selectionFlags } from "../runtime/controls.ts";
-import { defineProjectGateEntries } from "../runtime/entries.ts";
-import { repositoryMarkdownLinkFiles } from "./repository-markdown-link-files.ts";
+import { isRecord } from "../../../value-guards.ts";
 import {
-  createRepositoryQualityChecks,
-  createRepositoryQualityOptions
-} from "./repository-quality.ts";
+  gitFixtureEnvironment,
+  readGitFixturePair
+} from "./repository-quality-git.test-support.ts";
 
-const quietOutputs = {
-  diagnosticLogging: { enabled: false },
-  machinePublication: { enabled: false },
-  progressRendering: { enabled: false }
-} as const;
+const observedRun = new URL("./repository-markdown-link-run.test-support.ts", import.meta.url);
 
 describe("repository Markdown Link policy", () => {
-  it("blocks ephemeral targets in the exact union of retained and Git-maintained sources", async () => {
+  it("blocks ephemeral targets in the exact union of retained and Git-maintained sources", () => {
     const root = mkdtempSync(join(tmpdir(), "gate-markdown-paths-"));
     try {
-      execFileSync("git", ["init", "-q"], { cwd: root });
+      const git = (args: string[]) =>
+        execFileSync("git", args, { cwd: root, env: gitFixtureEnvironment(root) });
+      git(["init", "-q"]);
       const sources: Record<string, string> = {
         "docs/investigations/report.md": [
           "# Report",
@@ -63,43 +57,17 @@ describe("repository Markdown Link policy", () => {
       put(root, "review/other/guide.md", "[must not be selected](absent)");
       put(root, "other/n.Md", "[must not be selected](absent)");
       put(root, "deleted.md", "");
-      execFileSync("git", ["add", "-f", "--", "generated/tracked.md", "deleted.md"], { cwd: root });
+      git(["add", "-f", "--", "generated/tracked.md", "deleted.md"]);
       rmSync(join(root, "deleted.md"));
       symlinkSync("tracked.md", join(root, "generated", "linked.md"));
-      execFileSync("git", ["add", "-f", "--", "generated/linked.md"], { cwd: root });
+      git(["add", "-f", "--", "generated/linked.md"]);
 
-      const options = createRepositoryQualityOptions(root);
-      const check = createRepositoryQualityChecks(options).markdownLinkValidation;
-      // Force literal Git pathspec handling without changing process state across an await.
-      const previous = process.env.GIT_LITERAL_PATHSPECS;
-      try {
-        process.env.GIT_LITERAL_PATHSPECS = "1";
-        const selection = repositoryMarkdownLinkFiles(root, check.options.files);
-        assert.deepEqual(
-          collectProjectFiles({ projectRoot: root, selection }),
-          Object.keys(sources).sort()
-        );
-      } finally {
-        if (previous === undefined) delete process.env.GIT_LITERAL_PATHSPECS;
-        else process.env.GIT_LITERAL_PATHSPECS = previous;
-      }
-      const result = await run(defineConfig({ checks: [check] }), {
-        projectRoot: root,
-        outputs: quietOutputs
-      });
-      assert.equal(result.kind, "completed");
-      if (result.kind !== "completed") return;
-      assert.equal(result.aggregate, "failed");
-      const outcomes = result.snapshot.checks.map(({ outcome }) => outcome);
-      assert.deepEqual(
-        outcomes.map(({ status }) => status),
-        ["failed"]
+      const [evidence, pathOnly] = readGitFixturePair(observedRun, root, "paths");
+      assert.equal(evidence.aggregate, "failed");
+      assert.ok(
+        isRecord(evidence.link) && evidence.link.status === "failed" && isRecord(evidence.link.data)
       );
-      const evidence = result.snapshot.records.map(({ data }) => [
-        data.sourcePath,
-        data.reason,
-        data.reason === "forbidden-target-path" ? data.matchedRules : null
-      ]);
+      assert.equal(evidence.link.data.sourceFileCount, Object.keys(sources).length);
       const forbidden = (sourcePath: string, ruleId: string) => [
         sourcePath,
         "forbidden-target-path",
@@ -117,54 +85,64 @@ describe("repository Markdown Link policy", () => {
         forbidden('review/"draft"/guide.md', "tmp"),
         forbidden("review/!++()/guide.md", "cache")
       ];
-      // Snapshot sorting is not part of the Gate policy; the complete multiset is.
+      // Every selected source has a distinct observation; canonical snapshot order is immaterial.
+      assert.ok(Array.isArray(evidence.records));
+      assert.deepEqual(new Set(evidence.records), new Set(expected));
+
+      // Eliminate the only broken link: the repository must still block solely on its path policy.
+      assert.equal(pathOnly.aggregate, "failed");
+      assert.ok(isRecord(pathOnly.link) && pathOnly.link.status === "failed");
+      assert.ok(Array.isArray(pathOnly.records));
       assert.deepEqual(
-        evidence.map(canonicalJsonText).sort(),
-        expected.map(canonicalJsonText).sort()
+        new Set(pathOnly.records),
+        new Set(expected.filter(([, reason]) => reason === "forbidden-target-path"))
       );
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
   });
 
-  it("limits failed Git enumeration to a selected Markdown Link Check", async () => {
+  it("limits failed Git enumeration to a selected Markdown Link Check", () => {
     const root = mkdtempSync(join(tmpdir(), "gate-markdown-no-git-"));
     try {
       put(root, "README.md", "# Existing input\n");
-      const { markdownLint, markdownLinkValidation } = createRepositoryQualityChecks(
-        createRepositoryQualityOptions(root)
+      // A bad repository pointer produces a real Git diagnostic with a known private marker.
+      const privateMarker = "private-unusable-git-dir";
+      put(root, ".git", "gitdir: " + join(root, privateMarker) + "\n");
+      const brokenGit = spawnSync("git", ["ls-files"], {
+        cwd: root,
+        env: gitFixtureEnvironment(root),
+        encoding: "utf8"
+      });
+      assert.notEqual(brokenGit.status, 0);
+      assert.ok(
+        brokenGit.stderr.includes(privateMarker),
+        "fixture must emit the disclosure canary"
       );
-      const definition = createProjectGateDefinition(
-        defineProjectGateEntries([
-          { check: markdownLint, presets: ["lint", "quality"], fast: false },
-          { check: markdownLinkValidation, presets: ["quality"], fast: false }
-        ])
+      const [skipped, selected] = readGitFixturePair(observedRun, root, "selection");
+      assert.equal(skipped.aggregate, "passed");
+      assert.equal(skipped.lintStatus, "passed");
+      assert.ok(isRecord(skipped.link));
+      assert.equal(skipped.link.status, "not-applicable");
+      assert.equal(selected.aggregate, "failed");
+      assert.equal(selected.lintStatus, "passed");
+      assert.ok(isRecord(selected.link));
+      assert.deepEqual(selected.link, {
+        status: "unavailable",
+        reason: { code: "repository-markdown-source-unavailable" }
+      });
+      assert.ok(Array.isArray(selected.messages));
+      assert.ok(
+        selected.messages.some(
+          (message: unknown) =>
+            isRecord(message) &&
+            message.code === "repository-markdown-source-unavailable" &&
+            message.level === "error"
+        )
       );
-      for (const preset of ["lint", "quality"] as const) {
-        const result = await run(definition, {
-          projectRoot: root,
-          outputs: quietOutputs,
-          flags: selectionFlags({ kind: "focused", presets: [preset] })
-        });
-        assert.equal(result.kind, "completed");
-        if (result.kind !== "completed") continue;
-        assert.equal(
-          result.snapshot.checks.find(({ checkId }) => checkId === markdownLint.checkId)?.outcome
-            .status,
-          "passed"
-        );
-        const outcome = result.snapshot.checks.find(
-          ({ checkId }) => checkId === markdownLinkValidation.checkId
-        )?.outcome;
-        if (preset === "lint") {
-          assert.equal(result.aggregate, "passed");
-          assert.equal(outcome?.status, "not-applicable");
-        } else {
-          assert.notEqual(result.aggregate, "passed");
-          assert.ok(outcome?.status === "unavailable");
-          assert.equal(outcome.reason.code, "repository-markdown-source-unavailable");
-        }
-      }
+      const published = JSON.stringify(selected);
+      assert.ok(!published.includes(root), "Git failure disclosed the host root");
+      assert.ok(!published.includes(privateMarker), "Git stderr was copied to evidence");
     } finally {
       rmSync(root, { recursive: true, force: true });
     }

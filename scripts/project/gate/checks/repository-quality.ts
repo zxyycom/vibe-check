@@ -1,5 +1,5 @@
 import { PROJECT_GATE_METRIC_FILES, PROJECT_GATE_SCOPE_FILES } from "../runtime/scope-files.ts";
-import { withRepositoryMarkdownLinkFiles } from "./repository-markdown-link-files.ts";
+import { createRepositoryMarkdownLinkCheck } from "./repository-markdown-link-files.ts";
 import { dirname, isAbsolute, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -8,7 +8,7 @@ import {
   fileMetrics,
   functionMetrics,
   markdownLint,
-  markdownLinkValidation,
+  type markdownLinkValidation,
   type DuplicateDetectionOptions,
   type FileMetricsOptions,
   type FunctionMetricsOptions,
@@ -74,7 +74,6 @@ const repositoryMarkdownLintRules = [
 ] as const satisfies NonNullable<MarkdownLintOptions["rules"]>;
 
 export interface RepositoryQualityCheckOptions {
-  readonly includeGitMarkdownFiles?: boolean;
   readonly duplicateDetection: DuplicateDetectionOptions;
   readonly fileMetrics: Omit<FileMetricsOptions, "scanner">;
   readonly functionMetrics: FunctionMetricsOptions;
@@ -242,7 +241,6 @@ const repositoryMetricsOptions = {
 export function createRepositoryQualityOptions(projectRoot: string) {
   return {
     ...repositoryMetricsOptions,
-    includeGitMarkdownFiles: true,
     markdownLint: {
       checkId: "markdown-lint",
       files: PROJECT_GATE_SCOPE_FILES.documentation,
@@ -301,10 +299,6 @@ export function createRepositoryQualityChecks(
   options: RepositoryQualityCheckOptions,
   scanners: RepositoryQualityScannerCommands = repositoryQualityScannerCommands()
 ): RepositoryQualityChecks {
-  const links = markdownLinkValidation({
-    ...options.markdownLinkValidation,
-    displayName: "Repository scan: Markdown links"
-  });
   return Object.freeze({
     duplicateDetection: duplicateDetection({
       ...options.duplicateDetection,
@@ -323,8 +317,7 @@ export function createRepositoryQualityChecks(
       ...options.markdownLint,
       displayName: "Repository scan: Markdown lint"
     }),
-    markdownLinkValidation:
-      options.includeGitMarkdownFiles === true ? withRepositoryMarkdownLinkFiles(links) : links
+    markdownLinkValidation: createRepositoryMarkdownLinkCheck(options.markdownLinkValidation)
   });
 }
 

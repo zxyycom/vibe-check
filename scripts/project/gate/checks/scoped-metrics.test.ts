@@ -18,7 +18,7 @@ describe("Gate scoped metrics", () => {
     try {
       const full = createRepositoryQualityOptions(root);
       const markdown = "src/package-checks/markdown-lint/literal[1].ts";
-      const otherMarkdown = "src/package-checks/markdown-link-validation/link.ts";
+      const otherMarkdown = 'src/package-checks/markdown-link-validation/"draft"/guide[1].ts';
       const json = "src/package-checks/json-validation/json.ts";
       const tests = "src/package-checks/markdown-lint/lint.test.ts";
       const unrelated = "src/package-checks/secret-detection/secret.ts";
@@ -83,13 +83,6 @@ describe("Gate scoped metrics", () => {
           .maximum,
         10
       );
-      const exact = checks.fileMetrics.options.codeAreas["product-source"]!.files;
-      assert.equal(
-        exact.patterns.includes(markdown),
-        false,
-        "brackets must be escaped, not interpreted as a glob"
-      );
-
       const single = createRepositoryQualityChecks(
         scopedRepositoryQualityOptions(
           full,

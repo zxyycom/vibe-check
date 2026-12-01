@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { isAbsolute, join } from "node:path";
@@ -6,15 +7,15 @@ import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
 import micromatch from "micromatch";
 
-import { run as packageRun } from "@zxyycom/vibe-check";
 import {
   createRepositoryQualityChecks,
   createRepositoryQualityOptions,
   repositoryQualityScannerCommands
 } from "./repository-quality.ts";
-import { createProjectGateDefinition } from "../definition.ts";
-import { selectionFlags } from "../runtime/controls.ts";
-import { defineProjectGateEntries } from "../runtime/entries.ts";
+import {
+  gitFixtureEnvironment,
+  readGitFixturePair
+} from "./repository-quality-git.test-support.ts";
 
 const repositoryRoot = fileURLToPath(new URL("../../../..", import.meta.url));
 
@@ -285,27 +286,26 @@ describe("repository quality Checks", () => {
     assert.equal(Object.hasOwn(checks.functionMetrics.options, "scanner"), false);
   });
 
-  it("settles four blocking Checks while retaining advisory Markdown lint Findings", async () => {
+  it("settles four blocking Checks while retaining advisory Markdown lint Findings", () => {
     const cleanRoot = createRepositoryQualityFixture(false);
     const findingRoot = createRepositoryQualityFixture(true);
     try {
-      const zeroFindings = await runRepositoryQualityFixture(cleanRoot);
-      assert.equal(zeroFindings.kind, "completed");
-      if (zeroFindings.kind !== "completed") return;
+      const [zeroFindings, normalFindings] = readGitFixturePair(
+        new URL("./repository-quality-run.test-support.ts", import.meta.url),
+        cleanRoot,
+        findingRoot
+      );
       assert.equal(zeroFindings.aggregate, "passed");
-      assert.deepEqual(qualityOutcomeStatuses(zeroFindings), {
+      assert.deepEqual(zeroFindings.statuses, {
         "duplicate-detection": "passed",
         "file-metrics": "passed",
         "function-metrics": "passed",
         "markdown-lint": "passed",
         "markdown-link-validation": "passed"
       });
-      assert.equal(zeroFindings.snapshot.records.length, 0);
+      assert.equal(zeroFindings.recordCount, 0);
 
-      const normalFindings = await runRepositoryQualityFixture(findingRoot);
-      assert.equal(normalFindings.kind, "completed");
-      if (normalFindings.kind !== "completed") return;
-      assert.deepEqual(qualityOutcomeStatuses(normalFindings), {
+      assert.deepEqual(normalFindings.statuses, {
         "duplicate-detection": "failed",
         "file-metrics": "failed",
         "function-metrics": "failed",
@@ -313,35 +313,19 @@ describe("repository quality Checks", () => {
         "markdown-link-validation": "failed"
       });
       assert.equal(normalFindings.aggregate, "failed");
-      assert.deepEqual(
-        JSON.parse(
-          JSON.stringify(
-            normalFindings.snapshot.records
-              .filter(({ checkId }) => checkId === "markdown-lint")
-              .map(({ data }) => data)
-          )
-        ),
-        [
-          {
-            kind: "lint-finding",
-            path: "docs/guide.md",
-            rule: "no-missing-space-atx",
-            range: { start: { line: 1, column: 1 }, end: { line: 1, column: 3 } }
-          }
-        ]
-      );
-      const lintOutcome = normalFindings.snapshot.checks.find(
-        ({ checkId }) => checkId === "markdown-lint"
-      )?.outcome;
-      assert.ok(lintOutcome?.status === "passed");
-      assert.deepEqual(
-        { ...lintOutcome.data },
+      assert.deepEqual(normalFindings.lintRecords, [
         {
-          sourceFileCount: 2,
-          findingCount: 1,
-          rejectedInputCount: 0
+          kind: "lint-finding",
+          path: "docs/guide.md",
+          rule: "no-missing-space-atx",
+          range: { start: { line: 1, column: 1 }, end: { line: 1, column: 3 } }
         }
-      );
+      ]);
+      assert.deepEqual(normalFindings.lintData, {
+        sourceFileCount: 2,
+        findingCount: 1,
+        rejectedInputCount: 0
+      });
     } finally {
       rmSync(cleanRoot, { force: true, recursive: true });
       rmSync(findingRoot, { force: true, recursive: true });
@@ -349,83 +333,12 @@ describe("repository quality Checks", () => {
   });
 });
 
-async function runRepositoryQualityFixture(projectRoot: string) {
-  const checks = createRepositoryQualityChecks(
-    {
-      duplicateDetection: {
-        cache: { enabled: false },
-        codeAreas: {
-          source: {
-            files: qualitySourceFiles,
-            minimumLines: 3,
-            minimumTokens: 75
-          }
-        },
-        findingPolicy: "blocking",
-        scanner: { command: { executable: join(projectRoot, "jscpd.mjs"), kind: "custom" } }
-      },
-      fileMetrics: {
-        codeAreas: {
-          source: {
-            codeLines: {
-              lowDecisionTokenAllowance: { maximumCodeLines: 500, maximumDecisionTokens: 10 },
-              maximum: 300
-            },
-            files: qualitySourceFiles
-          }
-        },
-        findingPolicy: "blocking"
-      },
-      functionMetrics: {
-        codeAreas: {
-          source: {
-            files: qualitySourceFiles,
-            limits: {
-              codeLines: {
-                lowComplexityAllowance: { cyclomaticComplexityBelow: 5, maximum: 150 },
-                maximum: 50
-              },
-              cyclomaticComplexity: { maximum: 10 },
-              nestingDepth: { maximum: 7 },
-              parameters: { maximum: 5 }
-            }
-          }
-        },
-        findingPolicy: "blocking"
-      },
-      markdownLinkValidation: {
-        files: { patterns: ["docs/**/*.md"] },
-        findingPolicy: "blocking"
-      },
-      markdownLint: {
-        files: { patterns: ["docs/**/*.md"] },
-        findingPolicy: "non-blocking",
-        rules: ["no-missing-space-atx"]
-      }
-    },
-    { scc: join(projectRoot, "scc.mjs") }
-  );
-  const entries = defineProjectGateEntries([
-    { check: checks.duplicateDetection, presets: ["quality"], fast: false },
-    { check: checks.fileMetrics, presets: ["quality"], fast: false },
-    { check: checks.functionMetrics, presets: ["quality"], fast: false },
-    { check: checks.markdownLint, presets: ["quality"], fast: false },
-    { check: checks.markdownLinkValidation, presets: ["quality"], fast: false }
-  ]);
-
-  return packageRun(createProjectGateDefinition(entries), {
-    flags: selectionFlags({ kind: "focused", presets: ["quality"] }),
-    outputs: {
-      diagnosticLogging: { enabled: false },
-      machinePublication: { enabled: false },
-      progressRendering: { enabled: false }
-    },
-    projectRoot
-  });
-}
-
 function createRepositoryQualityFixture(withNormalFindings: boolean): string {
   const projectRoot = mkdtempSync(join(tmpdir(), "vibe-check-project-gate-quality-"));
+  execFileSync("git", ["init", "-q"], {
+    cwd: projectRoot,
+    env: gitFixtureEnvironment(projectRoot)
+  });
   const sourceDirectory = join(projectRoot, "src");
   const docsDirectory = join(projectRoot, "docs");
   mkdirSync(sourceDirectory);
@@ -490,18 +403,6 @@ function sccScannerSource(withNormalFindings: boolean): string {
     `else process.stdout.write(${JSON.stringify(output)});`
   ].join("\n");
 }
-
-function qualityOutcomeStatuses(
-  result: Extract<Awaited<ReturnType<typeof runRepositoryQualityFixture>>, { kind: "completed" }>
-) {
-  return Object.fromEntries(
-    result.snapshot.checks.map(({ checkId, outcome }) => [checkId, outcome.status])
-  );
-}
-
-const qualitySourceFiles = {
-  patterns: ["src/**/*.ts"]
-};
 
 function selectsPath(
   files: Readonly<{ readonly patterns: readonly string[] }>,

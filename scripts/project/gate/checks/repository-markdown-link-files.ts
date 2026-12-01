@@ -1,88 +1,87 @@
 import { extname } from "node:path";
+
 import {
   collectProjectFiles,
   defineContextCallback,
-  type markdownLinkValidation,
+  markdownLinkValidation,
+  type MarkdownLinkValidationOptions,
   type ProjectFileSelection,
   type ResolvedMarkdownLinkValidationOptions
 } from "@zxyycom/vibe-check";
 
-import { processFailureFromResult, runProcessSync } from "../../../process-execution/execution.ts";
-import { errorMessage } from "../../../error-message.ts";
+import { processFailed, runProcessSync } from "../../../process-execution/execution.ts";
+import { exactFilePattern } from "./exact-file-pattern.ts";
 
-type LinkCheck = ReturnType<typeof markdownLinkValidation>;
-
-/** Only an admitted Markdown Link Check needs its current worktree and Git inventory. */
-export function withRepositoryMarkdownLinkFiles(check: LinkCheck): LinkCheck {
+/** Acquire the Git inventory only after the repository's Markdown Link Check is admitted. */
+export function createRepositoryMarkdownLinkCheck(options: MarkdownLinkValidationOptions) {
   return {
-    ...check,
+    ...markdownLinkValidation({ ...options, displayName: "Repository scan: Markdown links" }),
     prepare: defineContextCallback("check.prepare", {
       contextNeeds: ["project"],
-      callback: (options: ResolvedMarkdownLinkValidationOptions, { project }) => {
-        try {
-          const files = repositoryMarkdownLinkFiles(project.root, options.files);
-          return { status: "success", preparedOptions: { ...options, files } } as const;
-        } catch (cause) {
-          const code = "repository-markdown-source-unavailable";
-          return {
-            status: "failure",
-            action: "block",
-            reason: { code },
-            messages: [{ code, level: "error", message: errorMessage(cause) }]
-          } as const;
-        }
-      }
+      callback: (authored: ResolvedMarkdownLinkValidationOptions, { project }) =>
+        prepareMarkdownLinkSources(project.root, authored)
     })
   };
 }
 
-/** Retains the previous disk selection, including ignored sources, and adds Git-maintained Markdown. */
-export function repositoryMarkdownLinkFiles(
+function prepareMarkdownLinkSources(
   projectRoot: string,
-  retainedSelection: ProjectFileSelection
-): ProjectFileSelection {
-  const retained = collectProjectFiles({ projectRoot, selection: retainedSelection });
-  const gitPaths = gitMarkdownPaths(projectRoot);
-  // The index can still name deleted files, symlinks or files below a replaced directory.
-  // Apply the package's ordinary, non-symlink disk selection to the exact Git names.
-  const current = collectProjectFiles({
-    projectRoot,
-    selection: { patterns: gitPaths.map(exactPattern), useDefaultExcludes: false }
-  });
-  return {
-    patterns: [...new Set([...retained, ...current])].sort().map(exactPattern),
-    useDefaultExcludes: false
-  };
-}
-
-function gitMarkdownPaths(projectRoot: string): readonly string[] {
-  const result = runProcessSync({
-    command: "git",
-    cwd: projectRoot,
-    args: ["ls-files", "--cached", "--others", "--exclude-standard", "-z", "--"]
-  });
-  const failure = processFailureFromResult(result);
-  // ls-files may report an unreadable untracked directory on stderr yet exit zero.
-  if (failure !== null || result.stderr !== "") {
-    throw new Error(
-      `Could not enumerate Markdown sources with git ls-files in ${projectRoot}: ${result.stderr.trim() || failure?.message}`,
-      { cause: failure }
+  options: ResolvedMarkdownLinkValidationOptions
+) {
+  try {
+    const git = runProcessSync({
+      command: "git",
+      cwd: projectRoot,
+      args: ["ls-files", "--cached", "--others", "--exclude-standard", "-z", "--"]
+    });
+    if (processFailed(git)) {
+      return sourceUnavailable(
+        git.status === null
+          ? "Could not run git ls-files; check Git availability and worktree access."
+          : `git ls-files exited with status ${git.status}; check worktree access.`
+      );
+    }
+    // Git may warn about an unreadable directory but still exit zero with an incomplete inventory.
+    if (git.stderr !== "")
+      return sourceUnavailable(
+        "git ls-files reported a diagnostic; verify the worktree inventory before retrying."
+      );
+    const gitMarkdownPaths = git.stdout.split("\0").filter((path) => {
+      const suffix = extname(path).toLowerCase();
+      return suffix === ".md" || suffix === ".markdown";
+    });
+    const files = repositoryMarkdownLinkFiles(projectRoot, options.files, gitMarkdownPaths);
+    return { status: "success", preparedOptions: { ...options, files } } as const;
+  } catch {
+    return sourceUnavailable(
+      "Could not read the repository Markdown sources; verify the worktree and its directory permissions."
     );
   }
-  return result.stdout.split("\0").filter((path) => {
-    const suffix = extname(path).toLowerCase();
-    return suffix === ".md" || suffix === ".markdown";
-  });
 }
 
-function exactPattern(path: string): string {
-  // An escaped static directory base is not unescaped consistently by fast-glob. Make each
-  // metacharacter-bearing segment a one-alternative extglob, with every operator literal.
-  return path
-    .split("/")
-    .map((part) => {
-      const escaped = part.replace(/[\\()[\]{}|*?!+@"^$,]/gu, "\\$&");
-      return escaped === part ? part : `@(${escaped})`;
-    })
-    .join("/");
+function sourceUnavailable(message: string) {
+  const code = "repository-markdown-source-unavailable";
+  return {
+    status: "failure",
+    action: "block",
+    reason: { code },
+    messages: [{ code, level: "error", message }]
+  } as const;
+}
+
+function repositoryMarkdownLinkFiles(
+  projectRoot: string,
+  documentSelection: ProjectFileSelection,
+  gitPaths: readonly string[]
+): ProjectFileSelection {
+  const documents = collectProjectFiles({ projectRoot, selection: documentSelection });
+  // The index may still name deleted files, symlinks or files below a replaced directory.
+  const worktreeMarkdown = collectProjectFiles({
+    projectRoot,
+    selection: { patterns: gitPaths.map(exactFilePattern), useDefaultExcludes: false }
+  });
+  return {
+    patterns: [...new Set([...documents, ...worktreeMarkdown])].sort().map(exactFilePattern),
+    useDefaultExcludes: false
+  };
 }

@@ -36,5 +36,5 @@ Entities:
 - `bun|scripts/project/gate/checks/repository-markdown-link-files.test.ts|repository Markdown Link policy > blocks ephemeral targets in the exact union of retained and Git-maintained sources`
 - `bun|scripts/project/gate/checks/repository-markdown-link-files.test.ts|repository Markdown Link policy > limits failed Git enumeration to a selected Markdown Link Check`
   Proves:
-- 原范围内的 ignored 文档与 Git 维护的普通 Markdown 取并集；即使 Git 按 literal pathspec 处理，带引号、方括号或 glob 元字符的路径也不带入近似文件，删除的文件和符号链接不进入清单。Git 无法取清单时即使旧选择仍有文件，已选的 Link Check 也须 unavailable；未选 Link 的 focused preset 不受影响。
-- 调查、归档、Change、点目录、新文件及虽受默认排除但已跟踪的文档，都能产生对应 tmp、cache 或具体 Change 规则的阻断 Record。已删除 Change 同时断链；changes 根、同页锚点、稳定证据、嵌套同名或不合 Change 名称的目标不违规。
+- 原范围内的 ignored 文档与 Git 维护的普通 Markdown 取并集；即使 Git 按 literal pathspec 处理，带引号、方括号或 glob 元字符的路径也不带入近似文件，删除的文件和符号链接不进入清单。Git 无法取清单时即使旧选择仍有文件，已选的 Link Check 也须 unavailable，错误消息不泄露 Git stderr 或宿主路径；未选 Link 的 focused preset 不受影响。
+- 调查、归档、Change、点目录、新文件及虽受默认排除但已跟踪的文档，都能产生对应 tmp、cache 或具体 Change 规则的阻断 Record。已删除 Change 同时断链；恢复该目录后，路径 Finding 本身仍足以阻断 Gate。changes 根、同页锚点、稳定证据、嵌套同名或不合 Change 名称的目标不违规。

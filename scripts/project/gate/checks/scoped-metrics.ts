@@ -3,7 +3,7 @@ import {
   createProjectFileRegionIndex,
   defaultProjectFileSelection
 } from "@zxyycom/vibe-check";
-import fastGlob from "fast-glob";
+import { exactFilePattern } from "./exact-file-pattern.ts";
 
 import type { ProjectGateSelection } from "../runtime/controls.ts";
 import {
@@ -82,7 +82,7 @@ function scopeMetric<T extends { readonly codeAreas?: Readonly<Record<string, Me
         id,
         {
           ...area,
-          files: { ...area.files, patterns: selected.map((path) => fastGlob.escapePath(path)) }
+          files: { ...area.files, patterns: selected.map(exactFilePattern) }
         }
       ];
     })

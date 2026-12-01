@@ -43,12 +43,12 @@ lint 检查 `docs/**/*.md`、`changes/**/*.md` 及根 `README.md`、`AGENTS.md`�
 
 只有 Markdown Link 被选中且获准执行时，Gate 才在该项的 `prepare` 中合并两份来源：
 
-1. 磁盘上符合原文档选择的文件：docs/changes 的 `.md` 及根 README/AGENTS，应用 Product 默认排除和仓库排除。这一来源不依赖 Git 是否忽略文件。
+1. 磁盘文档：`docs/**/*.md`、`changes/**/*.md`、根 `README.md` 和 `AGENTS.md`，应用 Product 默认排除和仓库排除。这一来源包含符合选择的 Git 忽略文件。
 2. 工作树中 Git 已跟踪或未忽略的新 Markdown 普通文件：后缀为 `.md` 或 `.markdown`，不区分大小写。此来源可补入归档、点目录和生成目录中的维护文档；不纳入已从磁盘删除的文件或符号链接。
 
 Gate 取并集、去重，把每个路径分量中的 glob 特殊字符编码为字面值，得到精确的 `files.patterns`。顶层和全仓规则组都设置 `useDefaultExcludes: false`，因此已跟踪的生成文档也既查断链又查路径。Git 枚举或工作树清单读取失败时，该项结算为 `unavailable / repository-markdown-source-unavailable`；不改用不完整清单，也不阻止其它已选项按其自身生命周期执行。
 
-全部来源共用一个阻断组，包括调查报告和 Change 文档。三条[目标路径规则](../checks/markdown-link-validation.md#按来源文档禁用目标路径)分别禁用项目根的 `tmp`、`.cache`、`changes/<kebab-case-name>` 本身及其后代，无论目标目前是否存在。嵌套目录如 `docs/tmp` 及 `changes/` 根不是禁区。
+全部来源共用一个阻断组，包括调查报告和 Change 文档。三条[目标路径规则](../checks/markdown-link-validation.md#按来源文档禁用目标路径)分别禁用项目根的 `tmp`、`.cache`、`changes/<name>` 本身及其后代。`<name>` 是由小写英文字母、数字组成、可用单个连字符分段的名称；按路径判定，不要求它是当前存在的 Change。例如，删除 `changes/old-plan` 后，该路径仍违规；`changes/` 根和嵌套的 `docs/tmp` 均不命中。
 
 报告所需证据应随报告保存，或改链到其它稳定材料。需要提及活动计划时写 Change 名称，用 `bun run change-plan -- show changes/<name>` 查询。正文中的命令不是链接；仅写 `#heading` 的同页锚点仍按完整性规则检查。这三条禁令是本仓库的配置，不是包默认值。
 
