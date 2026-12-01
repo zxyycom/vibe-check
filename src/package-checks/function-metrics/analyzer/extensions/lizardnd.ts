@@ -7,6 +7,7 @@
  * import-time FileInfoBuilder/FunctionInfo monkey patches are represented by
  * typed private members on those host classes in analysis-context.ts and analysis-model.ts.
  * Product correction: readers declaring ?? reuse the existing short-circuit path.
+ * Rust postfix ? propagates errors rather than introducing a ternary.
  */
 
 import type { AnalyzerReader, TokenStream } from "../contracts.ts";
@@ -92,7 +93,7 @@ export class LizardExtension implements LizardExtensionProtocol {
             reader.context.loop_bracket_status();
           }
         }
-      } else if (loops.has(token) && token !== "&&" && token !== "||") {
+      } else if (loops.has(token) && reader.nonNestingConditions?.has(token) !== true) {
         nestingDepth = reader.context.add_nd_condition();
         if (!reader.context.get_loop_status()) {
           reader.context.add_hidden_bracket_condition();

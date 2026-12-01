@@ -141,8 +141,7 @@ seam 只隔离资源矩阵的调度成本，不能证明生产默认让步。ear
 当前 Lizard `1.24.1` baseline 的 oracle、malformed、reader mapping、identity 与 deviation evidence 位于
 `src/package-checks/function-metrics/analyzer/fixtures/lizard-1.24.1/evidence/`；
 `licenses/lizard-1.24.1-provenance.json` 拥有 source/range、hash、SPDX 与 translated-target mapping。
-源码忠实翻译之外，Rust 实际 match arm CCN 增量的 `=>` tags 与 Kotlin expression/when 的函数行/NLOC 边界具有两项局部偏差；
-具体机制、原始 oracle 与修正期望的分离见该目录的 [source-alignment-deviations.md](../../src/package-checks/function-metrics/analyzer/fixtures/lizard-1.24.1/evidence/source-alignment-deviations.md) 和 [README.md](../../src/package-checks/function-metrics/analyzer/fixtures/lizard-1.24.1/evidence/README.md)。
+上游同步时，以[偏差说明](../../src/package-checks/function-metrics/analyzer/fixtures/lizard-1.24.1/evidence/source-alignment-deviations.md)核对本地修正（含 Rust 的函数边界与指标），并按[证据索引](../../src/package-checks/function-metrics/analyzer/fixtures/lizard-1.24.1/evidence/README.md)区分原始 oracle 和产品期望。
 公开 contributors 的语义由 [Check 指南](../checks/function-metrics.md#效果与结果)拥有，不等同全部内部 CCN 事件。
 上游 Cognitive Complexity body 在 inventory 中归为 deferred，不注册可执行 processor 或公共 metric。
 identity tests 从该 mapping 验证上述 source/target/symbol 闭合；测试 evidence 不参与 Product runtime 或 package payload。

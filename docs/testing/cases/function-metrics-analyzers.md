@@ -76,3 +76,41 @@ Proves:
 - The root provenance inventory is the only machine-readable source/range/hash/SPDX→translated-target inventory and fail-closes all 46 translated source/range references and all 41 translated targets (including the extension-protocol and ND typed-host additional targets). The separate identity manifest supplies the 83 class identities and 841 named symbol/seam mappings which this AST test verifies at their TypeScript target or an explicitly named, narrow host seam.
 - Source lifecycle class, field, and callback identities cannot silently disappear, and current `src` tests cannot read archived Change evidence. The manifest is static verification evidence only: it does not create a runtime registry, reflection surface, or Product plugin API.
 - This Case does not prove oracle semantic parity, deferred extension-body implementation, or Product adapter integration.
+
+## Case FM-RUST-FUNCTION-BOUNDARIES-001: Rust 函数归属、名称与行范围
+
+Owner: `docs/checks/function-metrics.md#指标计量与函数边界`
+Entities:
+
+- `bun|src/package-checks/function-metrics/analyzer/rust-metrics.test.ts|Rust compact associated-type bindings preserve the current and following functions`
+- `bun|src/package-checks/function-metrics/analyzer/rust-metrics.test.ts|Rust reports only named function bodies at their fn lines`
+
+Proves:
+
+- trait 默认方法与包含函数指针的外层函数各自取得正文指标；名称保留 `计算`、`r#type` 的源码拼写，跨行声明的起点是 `fn` 行。
+- 紧凑关联类型约束或名为 `interface` 的返回类型之后，当前函数与后续函数仍各有独立行范围。
+
+## Case FM-RUST-PARAMETER-BOUNDARIES-001: Rust 参数分隔与类型内表达式
+
+Owner: `docs/checks/function-metrics.md#指标计量与函数边界`
+Entities:
+
+- `bun|src/package-checks/function-metrics/analyzer/rust-metrics.test.ts|Rust compact associated-type bindings preserve the current and following functions`
+- `bun|src/package-checks/function-metrics/analyzer/rust-metrics.test.ts|Rust parameters count top-level separators without treating const comparisons as generics`
+
+Proves:
+
+- 泛型、元组和函数指针类型内的逗号不另起参数；签名含 const 比较或紧凑关联类型约束时，后续顶层参数仍计数。
+
+## Case FM-RUST-CONTROL-FLOW-METRICS-001: Rust 控制流的 CCN 贡献与 ND
+
+Owner: `docs/checks/function-metrics.md#指标计量与函数边界`
+Entities:
+
+- `bun|src/package-checks/function-metrics/analyzer/rust-metrics.test.ts|Rust raw literals hide their contents without swallowing following control flow`
+- `bun|src/package-checks/function-metrics/analyzer/rust-metrics.test.ts|Rust propagation contributes to CCN alone while short circuits retain nesting`
+
+Proves:
+
+- 原始字符串中的控制流文本不产生函数或贡献。结束后的 `if` 贡献 CCN 并增深；跨行字符串后的贡献位置、结束行和 NLOC 仍与源码一致。
+- 三个错误传播 `?` 按原行贡献 CCN，ND 为 0。同一 `&&`、`||` 链有无外括号都贡献两次 CCN，但样例的 ND 分别为 1 和 2。

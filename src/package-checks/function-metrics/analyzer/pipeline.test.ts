@@ -20,6 +20,7 @@ import {
 import { FileInformation } from "./analysis-model.ts";
 import type { TokenStream } from "./contracts.ts";
 import type { LizardExtension } from "./extensions/protocol.ts";
+import { RustReader } from "./readers/rust.ts";
 import { CLikeReader } from "./shared/clike.ts";
 
 describe("Lizard in-memory core", () => {
@@ -66,6 +67,24 @@ describe("Lizard in-memory core", () => {
     const forgivenFunction = forgiven.functionList[0];
     if (forgivenFunction === undefined) throw new Error("expected forgiven function");
     assert.deepEqual([...forgivenFunction.forgivenMetrics], ["length", "parameter_count"]);
+
+    const rust = analyzeSourceCode(
+      "forgiven.rs",
+      [
+        "fn outer() {",
+        "  /* #lizard forgives(nloc, length) */",
+        "  trait T { fn /* #lizard forgives(length, parameter_count) */ nested() {} }",
+        "}"
+      ].join("\n"),
+      RustReader
+    );
+    assert.deepEqual(
+      rust.functionList.map(({ name, forgivenMetrics }) => [name, forgivenMetrics]),
+      [
+        ["nested", new Set(["length", "parameter_count"])],
+        ["outer", new Set(["nloc", "length"])]
+      ]
+    );
 
     const c0InformationSeparatorForgiven = analyzeSourceCode(
       "c0-information-separator.cpp",

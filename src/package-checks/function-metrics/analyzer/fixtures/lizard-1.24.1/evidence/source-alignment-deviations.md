@@ -82,6 +82,17 @@ protocol 或 consumer setting，且不改变 root provenance inventory 或 sourc
 两项偏差由 direct 矩阵、原始 oracle 的显式字段覆盖及真实 Worker/public Run 验收。
 贡献列表的公开语义见 [Check 指南](../../../../../../../docs/checks/function-metrics.md#效果与结果)；Kotlin `when` 的 `->` 不属于 reader conditions，不由这两项偏差补采。
 
+## Rust 函数边界与指标的局部修正
+
+- **分词：** Rust 先按开头的井号数消费 `r`、`br`、`cr` 原始字符串，再匹配通用转义字符串；未闭合的原始字符串消费到输入末尾。Unicode 名称及带 `r#` 的原始标识符保持为单个 token。
+- **函数起点：** Rust 在 `fn` 后读到名称才建立函数；`FileInfoBuilder` 将已计入外层的名称 token 和相应代码行转归新函数，起点取 `fn` 所在行。`fn(...)` 类型不建立函数。
+- **指标指令归属：** 从 `fn` 到确认名称期间，builder 暂存注释中针对特定指标的 `forgives(...)`。确认是声明时归给该函数，确认是函数指针时归给外层函数；无正文声明结束时不将指令传给后续定义。普通 `forgive` 沿用原处理。
+- **正文归属：** 签名尾部的顶层分号按无正文声明结束，恢复外层而不发布函数；顶层 `{` 则进入正文。Rust 允许返回类型名为 `interface`，此处的大括号开启函数正文，不适用 Go 匿名接口返回类型的例外。
+- **签名分隔：** Rust 标明逗号是分隔符还是类型内容；函数模型保留原 token，只有顶层逗号划分参数。对 `>=`、`>>=`，仅在等待泛型闭合时消费开头相应数量的 `>`；const 块内的比较和函数类型的 `->` 不提前关闭泛型。其它 Go-like reader 沿用原分隔规则。
+- **嵌套深度：** Rust reader 用 `nonNestingConditions` 声明 `?` 只贡献 CCN，不增加 ND。通用 ND 扩展按 reader 声明处理；`&&`、`||` 仍走短路分支。
+
+[Rust 回归](../../../rust-metrics.test.ts)核验函数归属、位置和计量，[分析管线测试](../../../pipeline.test.ts)核验指标指令归属。同步上游时保留原始 oracle 作为对照；用户可见的指标含义见 [Check 指南](../../../../../../../docs/checks/function-metrics.md#指标计量与函数边界)。
+
 ## TypeScript callback 与空值合并的受控偏差
 
 - `CodeStateMachine.consume` 完成时保存并清空旧 callback，然后 `call(this)` 调用。旧槽仅完成一次，

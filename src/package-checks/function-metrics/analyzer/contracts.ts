@@ -32,6 +32,8 @@ export interface AnalyzerReader {
   readonly context: FileInfoBuilder;
   /** Optional source reader attributes consumed by lizardnd.py. */
   readonly loops?: readonly string[] | ReadonlySet<string>;
+  /** Reader-specific CCN tokens excluded from the ND processor's loop conditions. */
+  readonly nonNestingConditions?: ReadonlySet<string>;
   readonly bracket?: string;
   readonly loop_indicator?: string;
   readonly indent_indicator?: string;

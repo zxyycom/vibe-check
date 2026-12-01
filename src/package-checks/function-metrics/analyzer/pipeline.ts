@@ -71,7 +71,7 @@ export function* commentCounter(tokens: TokenStream, reader: AnalyzerReader): Ge
         for (const metric of metricMatch[1].split(",")) {
           const trimmedMetric = stripPythonWhitespace(metric);
           if (trimmedMetric.length > 0) {
-            reader.context.currentFunction.forgivenMetrics.add(trimmedMetric);
+            reader.context.forgiveMetric(trimmedMetric);
           }
         }
       }

@@ -49,8 +49,8 @@
       "spdx": "Apache-2.0",
       "status": "translated",
       "boundary": "Nesting and mutable function/file models, plus FileInfoBuilder context; the five analyzer processors remain in the linked pipeline lifecycle.",
-      "implementationEvidence": "analysis-model.ts retains Nesting, Namespace, FunctionInfo, and FileInformation; analysis-context.ts retains NestingStack and FileInfoBuilder while pipeline.ts carries the processor stages.",
-      "verification": "model-context.test.ts and pipeline.test.ts source-derived analyzer tests; provenance symbol-range verification; target-path review",
+      "implementationEvidence": "analysis-model.ts retains Nesting, Namespace, FunctionInfo, and FileInformation; analysis-context.ts retains NestingStack and FileInfoBuilder while pipeline.ts carries the processor stages. During Rust name lookahead the builder assigns pending metric directives and the counted name to the confirmed owner; bodyless declarations and nested comma text are explicit private builder/model inputs. Source defaults are unchanged for other readers.",
+      "verification": "model-context.test.ts and pipeline.test.ts source-derived analyzer tests; rust-metrics.test.ts function ownership, location and parameter counts; provenance symbol-range verification",
       "targetPath": "src/package-checks/function-metrics/analyzer/analysis-model.ts",
       "additionalTargetPaths": [
         "src/package-checks/function-metrics/analyzer/analysis-context.ts",
@@ -409,8 +409,8 @@
       "spdx": "MIT",
       "status": "translated",
       "boundary": "Complete reader module retained as a source-aligned analyzer dependency.",
-      "implementationEvidence": "translated target present in the current worktree",
-      "verification": "source-derived analyzer tests and target-path review",
+      "implementationEvidence": "Source-aligned Rust reader with local corrections for raw literals and identifiers, named function ownership, signature delimiters, and per-match-arm complexity contributors. The reader enters a Rust body without the Go interface-type guard and declares that error propagation does not add nesting.",
+      "verification": "rust-metrics.test.ts signature, literal, function identity and metric controls; golike-readers.test.ts upstream cases and source-baseline-upgrade.test.ts match-arm controls",
       "targetPath": "src/package-checks/function-metrics/analyzer/readers/rust.ts"
     },
     {
@@ -541,8 +541,8 @@
       "spdx": "MIT",
       "status": "translated",
       "boundary": "Complete shared reader dependency retained for source-aligned concrete readers.",
-      "implementationEvidence": "translated target present in the current worktree",
-      "verification": "source-derived analyzer tests and target-path review",
+      "implementationEvidence": "Source-aligned shared state transitions; Rust enters the existing parameter-list expectation after confirming a name and may override parameter token consumption. Other Go-like readers retain their default transitions and parameter action.",
+      "verification": "golike.test.ts and golike-readers.test.ts shared and source-derived reader scenarios; rust-metrics.test.ts nested type delimiters",
       "targetPath": "src/package-checks/function-metrics/analyzer/shared/golike.ts"
     },
     {
@@ -807,8 +807,8 @@
       "spdx": "MIT",
       "status": "translated",
       "boundary": "Check-private maximum nesting-depth processor. The source import-time FileInfoBuilder/FunctionInfo monkey patches are narrowed to typed analysis-model.ts and analysis-context.ts host members; no extension loader or Product plugin surface is exposed.",
-      "implementationEvidence": "src/package-checks/function-metrics/analyzer/extensions/lizardnd.ts retains the processor, threshold, metadata and bracket helper; analysis-model.ts and analysis-context.ts host the typed per-function and FileInfoBuilder lifecycle seams. Reader-gated ?? handling reuses the existing &&/|| condition, hidden-bracket and per-function lifecycle without adding it to the all-language loop set.",
-      "verification": "selected-extension raw oracle and lifecycle tests; typescript-metrics.test.ts explicit ND matrix with &&/|| controls and Kotlin gating",
+      "implementationEvidence": "src/package-checks/function-metrics/analyzer/extensions/lizardnd.ts retains the processor, threshold, metadata and bracket helper; analysis-model.ts and analysis-context.ts host the typed per-function and FileInfoBuilder lifecycle seams. Reader-gated ?? reuses the existing short-circuit path; the reader may exclude a CCN token from ND loop conditions, as Rust does for ?, without changing &&/|| handling.",
+      "verification": "selected-extension raw oracle and lifecycle tests; typescript-metrics.test.ts explicit ND matrix with Kotlin gating; rust-metrics.test.ts separate propagation and short-circuit controls",
       "targetPath": "src/package-checks/function-metrics/analyzer/extensions/lizardnd.ts",
       "additionalTargetPaths": [
         "src/package-checks/function-metrics/analyzer/analysis-context.ts",

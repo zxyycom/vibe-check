@@ -300,12 +300,12 @@ export class FunctionInfo extends Nesting {
     this.addToLongName(appended);
   }
 
-  public addParameter(token: string): void {
+  public addParameter(token: string, commaRole: ParameterCommaRole = "separator"): void {
     this.addToLongName(` ${token}`);
 
     if (this.fullParameters.length === 0) {
       this.fullParameters.push(token);
-    } else if (token === ",") {
+    } else if (token === "," && commaRole === "separator") {
       this.fullParameters.push("");
     } else {
       const lastParameter = this.fullParameters.length - 1;
@@ -317,6 +317,9 @@ export class FunctionInfo extends Nesting {
     this.addParameter(token);
   }
 }
+
+/** A comma inside a type is parameter text, not the boundary between two parameters. */
+export type ParameterCommaRole = "separator" | "content";
 
 /** Lizard's mutable aggregate for a single source file. */
 export class FileInformation {

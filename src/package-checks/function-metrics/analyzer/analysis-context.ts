@@ -12,7 +12,8 @@ import {
   FileInformation,
   Nesting,
   Namespace,
-  BARE_NESTING
+  BARE_NESTING,
+  type ParameterCommaRole
 } from "./analysis-model.ts";
 
 export interface NestingStackLike {
@@ -359,6 +360,7 @@ export class FileInfoBuilder {
   public globalPseudoFunction: FunctionInfo;
   public currentFunction: FunctionInfo;
   public stackedFunctions: FunctionInfo[] = [];
+  private pendingNameMetricDirectives: Set<string> | undefined;
   private nestingStack: object = new NestingStack();
   private readonly decoratedStackFallbacks = new WeakMap<object, object>();
 
@@ -553,6 +555,42 @@ export class FileInfoBuilder {
     this.pushNewFunction(name);
   }
 
+  /**
+   * The next nontrivia token either confirms a name or rules out a declaration.
+   * Until then, only metric-specific directives lack a known function owner.
+   */
+  public deferFunctionAtKeyword(): (name: string | undefined) => void {
+    const keywordLine = this.currentLine;
+    const metricDirectives = new Set<string>();
+    this.pendingNameMetricDirectives = metricDirectives;
+    return (name) => {
+      this.pendingNameMetricDirectives = undefined;
+      if (name !== undefined) this.pushFunctionAtCountedName(name, keywordLine);
+      for (const metric of metricDirectives) this.currentFunction.forgivenMetrics.add(metric);
+    };
+  }
+
+  public forgiveMetric(metric: string): void {
+    const target = this.pendingNameMetricDirectives ?? this.currentFunction.forgivenMetrics;
+    target.add(metric);
+  }
+
+  private pushFunctionAtCountedName(name: string, keywordLine: number): void {
+    const enclosing = this.currentFunction;
+    this.pushNewFunction(name);
+    const declared = this.currentFunction;
+    // Only trivia separates the keyword and name. The name contributes one
+    // token and, when it is on a later line, exactly one more code line.
+    enclosing.tokenCount -= 1;
+    declared.tokenCount += 1;
+    if (keywordLine !== this.currentLine) {
+      enclosing.nloc -= 1;
+      declared.nloc += 1;
+    }
+    enclosing.endLine = keywordLine;
+    declared.startLine = keywordLine;
+  }
+
   public addCondition(increment = 1): void {
     this.currentFunction.cyclomaticComplexity += increment;
   }
@@ -725,15 +763,15 @@ export class FileInfoBuilder {
     this.addToFunctionName(appended);
   }
 
-  public parameter(token: string): void {
-    this.currentFunction.addParameter(token);
+  public parameter(token: string, commaRole?: ParameterCommaRole): void {
+    this.currentFunction.addParameter(token, commaRole);
   }
 
-  public endOfFunction(): void {
-    if (!this.forgive) {
-      if (this.currentFunction.name !== "*global*" || !this.forgiveGlobal) {
-        this.fileinfo.functionList.push(this.currentFunction);
-      }
+  public endOfFunction(kind: "definition" | "bodyless-declaration" = "definition"): void {
+    const isForgiven =
+      this.forgive || (this.currentFunction.name === "*global*" && this.forgiveGlobal);
+    if (kind === "definition" && !isForgiven) {
+      this.fileinfo.functionList.push(this.currentFunction);
     }
     this.forgive = false;
     this.currentFunction = this.stackedFunctions.pop() ?? this.globalPseudoFunction;

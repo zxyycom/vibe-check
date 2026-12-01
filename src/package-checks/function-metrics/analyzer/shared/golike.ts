@@ -75,7 +75,7 @@ export class GoLikeStates extends CodeStateMachine {
     }
   }
 
-  private readonly _expect_function_dec = (token: string): void => {
+  protected readonly _expect_function_dec = (token: string): void => {
     if (token === "(") {
       this.next(this._function_dec, token);
     } else if (token === "<" || token === "[") {
@@ -109,7 +109,7 @@ export class GoLikeStates extends CodeStateMachine {
     this.readInsideBracketsThen("()", token, this.addFunctionParameter, this._expect_function_impl);
   };
 
-  private readonly addFunctionParameter = (token: string): void => {
+  protected readonly addFunctionParameter = (token: string): void => {
     if (!"()".includes(token)) this.context.parameter(token);
   };
 
