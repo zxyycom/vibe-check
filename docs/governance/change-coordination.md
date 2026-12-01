@@ -40,7 +40,6 @@ owner 时，实施与提交必须串行。
 | --- | --- | --- |
 | Config packages | scheduler 证据、公开 API 使用调查 | 需要真实组合成本证据，且会改变 package authoring/Definition owner。 |
 | Scheduler evidence queue | 文档和独立 corpus 调查 | 若改 scheduler/runtime，按以下证据队列内部顺序串行。 |
-| `add-markdown-link-target-path-rules` | 独立验证全仓文档范围和目标路径规则。 | 实施时与修改同一 Gate 文档选择或 Markdown Link 结果契约的工作串行。 |
 
 每个 Change 仍须按自身 artifacts、测试和用户授权实施；新的 blocking policy 或公共抽象须有独立证据。
 
