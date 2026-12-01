@@ -35,21 +35,34 @@ Gate 对 duplicate/file/function/Markdown Link 四项显式使用 `blocking` fin
 
 ### 仓库选择范围
 
-Markdown lint 保持完整 corpus 与现有 non-blocking policy；Gate 显式启用 Product 的逐文件 findings 缓存，目录为本地可删除的 `.cache/vibe-check/markdown-lint-findings/`。当前 bytes、选择与终态每次重新核对；冷态可能增加缓存写入成本，缓存命中不是跳过 Check 的依据。
+#### Markdown lint
+
+lint 检查 `docs/**/*.md`、`changes/**/*.md` 及根 `README.md`、`AGENTS.md`，使用默认排除和 non-blocking policy。逐文件 findings 缓存位于可删除的 `.cache/vibe-check/markdown-lint-findings/`；每次仍核对当前 bytes、选择与终态。
+
+#### Markdown Link：来源与禁用目标
+
+只有 Markdown Link 被选中且获准执行时，Gate 才在该项的 `prepare` 中合并两份来源：
+
+1. 磁盘上符合原文档选择的文件：docs/changes 的 `.md` 及根 README/AGENTS，应用 Product 默认排除和仓库排除。这一来源不依赖 Git 是否忽略文件。
+2. 工作树中 Git 已跟踪或未忽略的新 Markdown 普通文件：后缀为 `.md` 或 `.markdown`，不区分大小写。此来源可补入归档、点目录和生成目录中的维护文档；不纳入已从磁盘删除的文件或符号链接。
+
+Gate 取并集、去重，把每个路径分量中的 glob 特殊字符编码为字面值，得到精确的 `files.patterns`。顶层和全仓规则组都设置 `useDefaultExcludes: false`，因此已跟踪的生成文档也既查断链又查路径。Git 枚举或工作树清单读取失败时，该项结算为 `unavailable / repository-markdown-source-unavailable`；不改用不完整清单，也不阻止其它已选项按其自身生命周期执行。
+
+全部来源共用一个阻断组，包括调查报告和 Change 文档。三条[目标路径规则](../checks/markdown-link-validation.md#按来源文档禁用目标路径)分别禁用项目根的 `tmp`、`.cache`、`changes/<kebab-case-name>` 本身及其后代，无论目标目前是否存在。嵌套目录如 `docs/tmp` 及 `changes/` 根不是禁区。
+
+报告所需证据应随报告保存，或改链到其它稳定材料。需要提及活动计划时写 Change 名称，用 `bun run change-plan -- show changes/<name>` 查询。正文中的命令不是链接；仅写 `#heading` 的同页锚点仍按完整性规则检查。这三条禁令是本仓库的配置，不是包默认值。
 
 Markdown Link 显式启用[parse-facts cache](../checks/markdown-link-validation.md#parse-facts-cache)，目录为
 `.cache/vibe-check/markdown-link-parse-facts/`。每次仍读取当前源文件、核对内容 identity 并验证链接目标；
 命中只省去重复解析。缓存可能保存链接地址、标题 slug 和位置，由本地维护者管理或删除，默认 16 MiB 容量提醒沿用 Product 配置。
 
-repository-private scope 只让 TypeScript、current Schemas 和 examples 进入 `duplicate-detection`；Markdown 由 file metrics
-与 Markdown link validation 观察，不进入重复检测。`docs/schemas/historical/**` 不进入 duplicate/file maintainability
-metrics，但仍由显式 documentation contract 严格验证。repository defaults 还排除 `**/archive/**`；这是本项目配置，不是
-package 的公共默认值。
-
-Markdown Link 保留完整的 docs/changes 及根 README/AGENTS 正/负选择与既有安全边界；Gate 显式将
-`limits.maxOccurrences` 和 `limits.maxTargetReads` 设为 `false`，不以总量预算阻断增长的完整文档。
+Gate 显式将 `limits.maxOccurrences` 和 `limits.maxTargetReads` 设为 `false`，不以总量预算阻断增长的完整文档。
 节点观察在本次引用图内复用，每条引用仍独立判断与计数；Product 默认总量预算与单文件字节边界不变。
 关闭总量预算不提供进程级资源隔离，源/目标失败与协作取消仍 unavailable，不降级放行。
+
+#### 重复检测与代码指标
+
+repository-private scope 只让 TypeScript、current Schemas 和 examples 进入 `duplicate-detection`；Markdown 不进入重复检测。`docs/schemas/historical/**` 不进入 duplicate/file maintainability metrics，但仍由显式 documentation contract 严格验证。指标配置还排除 `**/archive/**`，不是 package 的公共默认值。
 
 三个 metrics Check 的 `product-source` area 具有一个共同排除范围和一项差异：
 
@@ -67,7 +80,7 @@ Markdown Link 保留完整的 docs/changes 及根 README/AGENTS 正/负选择与
 
 原 `codeAreas` ID、比较边界、阈值和排除保持。例如 Markdown 与 JSON 两个 Product 领域同选时，仍在 `product-source` area 内比较重复，不按领域拆成互不比较的 area。局部选择不证明未选领域及与其之间的重复；`--changed`、`--all`、正式发布和 focused preset 均保留完整指标配置。显式指标 input scope 可强制该项完整扫描，具体调用见 [Project Gate](project-gate.md#按任务范围追加检查)。
 
-Markdown lint 和两项链接检查属于默认基础，始终验证完整文档 corpus；不随局部指标裁剪，避免丢失反向链接。lint 继续 non-blocking，不能将默认执行误称为 lint Finding 会阻断。
+Markdown lint 和两项链接检查属于默认基础，分别验证各自的完整范围；不随局部指标裁剪，避免丢失反向链接。lint 继续 non-blocking，不能将默认执行误称为 lint Finding 会阻断。
 
 ### 分析器与环境绑定
 

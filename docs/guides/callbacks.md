@@ -15,6 +15,7 @@
 | 决定下一次准入哪些 Check | simple / prepared strategy `decide` | 同步提出 select/wait，Scheduler 验证合法性；不执行 Check。见[自定义准入 policy](scheduling.md#自定义准入-policy)。 |
 | 在 Scheduler 终态读取测量或执行事实 | `scheduler.terminalEffects[]` 或 prepared `terminalEffect` | 只在 drain 并 seal 后交付声明的冻结字段；不能改写 Check 或 Scheduler 结果，也不是必达的 `finally`。见[调度 Check](scheduling.md)与[输出状态](run-outputs.md#输出状态与失败处理)。 |
 | 改变有效 Check 的整体四态汇总 | `RunControls.checkAggregation(checks)` | 完整结算后至多一次，同步折叠 canonical-order 的有效 `CoreCheck[]`；不是 RunResult transform。见[Check aggregation](../api-mechanics.md#runcontrols-与-check-aggregation)。 |
+| 为违规 Markdown 引用生成修复提示 | `markdownLinkValidation` 的 `targetPathGroups[groupId].rules[ruleId].message` | 只在呈现该 Finding 明细时调用。根据来源和目标路径同步返回文字；是否命中由正则决定，是否阻断由 `findingPolicy` 决定。见[目标路径规则](../checks/markdown-link-validation.md#按来源文档禁用目标路径)。 |
 | 定制受管进度的 preview 文本 | `outputs.progressRendering.formatter` | 只格式化受预算限制的显示文本，不改变终态或 Records。见[配置 preview 文本](run-outputs.md#配置-preview-文本)。 |
 | 按项目策略处理最终结果或释放调用方资源 | 在 `await run(...)` 后处理，资源清理使用调用方 `try/finally` | 先区分 completed、取消、配置或输出等分支。见[RunResult 分支](../api-mechanics.md#runresult-分支)。 |
 

@@ -121,8 +121,10 @@ Owner: `docs/checks/markdown-link-validation.md#参数与默认配置`
 Entities:
 
 - `bun|src/package-checks/markdown-link-validation/constructor.test.ts|default Check direct callbacks > materializes bounded Markdown Link defaults and rejects malformed resolved options`
+- `bun|src/package-checks/markdown-link-validation/target-path-rules.test.ts|Markdown Link target path rules > rejects malformed groups, source selections, patterns and messages`
   Proves:
 - `markdownLinkValidation(options?)` accepts closed partial authoring fields, derives its precise case-insensitive Markdown include from the public source/exclude baseline, defaults `findingPolicy` to non-blocking, and fills/freezes the complete bounded resolved policy. Its cache branch defaults to exact `{ enabled: false }`; only exact enabled/disabled alternatives are accepted, enabled requires a non-empty absolute directory without U+0000, and that resolved branch participates in declarative identity. Both total budgets accept false or arbitrary positive safe integers while retaining omitted numeric defaults and the per-file byte bound; true, null, non-positive, fractional, non-finite, unsafe or non-numeric totals fail authoring and preparation. It exposes its final-data parser. Unknown authoring fields or an unsupported policy fail synchronously; malformed complete replacements fail in the owning Check before execution with an actionable message.
+- 目标路径组要求显式来源 patterns、有标识的非空规则表及合法 Unicode 正则。非法结构或提示在构造时被拒绝；完整 options 的替换也不能绕过校验。
 
 ## Case WB-MAINTENANCE-REMINDER-CONFIGURATION-001: Specialized maintenance reminder authoring is one closed ordinary Check
 

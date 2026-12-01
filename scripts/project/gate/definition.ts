@@ -45,7 +45,7 @@ import { createProjectGateCommandEntry } from "./checks/entry-factories.ts";
 import { createPreparedCandidateCheck } from "./checks/prepared-candidate.ts";
 import {
   createRepositoryQualityChecks,
-  PROJECT_GATE_REPOSITORY_QUALITY_OPTIONS
+  createRepositoryQualityOptions
 } from "./checks/repository-quality.ts";
 import { createOxfmtFailureProjection } from "./checks/oxfmt-failure-records.ts";
 import { createOxlintFailureProjection } from "./checks/oxlint-failure-records.ts";
@@ -217,7 +217,7 @@ export function createProjectGateEntries(
   const preparedCandidate = createPreparedCandidateCheck(runtime.preparedCandidate);
   const repositoryQuality = createRepositoryQualityChecks(
     scopedRepositoryQualityOptions(
-      PROJECT_GATE_REPOSITORY_QUALITY_OPTIONS,
+      createRepositoryQualityOptions(repositoryRoot),
       selection,
       repositoryRoot
     )

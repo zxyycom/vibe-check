@@ -3,7 +3,8 @@ import path from "node:path";
 
 import type { ResolvedMarkdownLinkValidationOptions } from "./options.ts";
 import { collectProjectFiles } from "../project-files/collection.ts";
-import type { ProjectFileSelection } from "../project-files/configuration.ts";
+import { targetPathRulesBySource, type CompiledTargetPathRule } from "./target-path-rules.ts";
+import type { TargetPathMessageCallbacks } from "./target-path-options.ts";
 import { partitionProjectFilesByEligibility } from "../project-files/input-eligibility.ts";
 import { appendCheckMessages } from "../../package-tools/finding-presentation/finding-presentation.ts";
 import { createMarkdownLocalResolver, type MarkdownLocalResolver } from "./local-resolver.ts";
@@ -36,13 +37,15 @@ type MarkdownSourceDiscovery =
       readonly rejectedPaths: readonly string[];
       readonly selectedPathCount: number;
       readonly sourcePaths: readonly string[];
+      readonly rulesBySource: ReadonlyMap<string, readonly CompiledTargetPathRule[]>;
     }>
   | MarkdownLinkValidationUnavailable;
 
 /** 验证本 Check 选中的 Markdown source 的离线本地链接完整性。 */
 export async function executeMarkdownLinkValidation(
   options: DeepReadonly<ResolvedMarkdownLinkValidationOptions>,
-  context: Pick<CheckExecutionContext, "project" | "records" | "signal">
+  context: Pick<CheckExecutionContext, "project" | "records" | "signal">,
+  callbacks?: TargetPathMessageCallbacks
 ): Promise<CheckResult<MarkdownLinkValidationFinalData>> {
   if (!validMarkdownLinkValidationOptions(options)) return unavailable("invalid-options");
   const prepared = await prepareMarkdownTraversal(options, context);
@@ -65,7 +68,9 @@ export async function executeMarkdownLinkValidation(
       ...markdownFindingMessages(
         traversal.candidates,
         rejectedPaths,
-        options.findingPolicy === "blocking"
+        options.findingPolicy === "blocking",
+        options.targetPathGroups,
+        callbacks
       ),
       ...resolver.cacheMessages
     ]
@@ -120,14 +125,15 @@ async function prepareCreatedMarkdownTraversal(
   resolver: MarkdownLocalResolver
 ): Promise<PreparedMarkdownTraversal> {
   if (context.signal.aborted) return result(unavailable("cancelled"));
-  const sourceDiscovery = discoverMarkdownSourcePaths(context.project, options.files);
+  const sourceDiscovery = discoverMarkdownSourcePaths(context.project, options);
   if (sourceDiscovery.kind === "unavailable") return result(unavailable(sourceDiscovery.reason));
   if (sourceDiscovery.selectedPathCount === 0) return result(noEligibleInput());
   if (context.signal.aborted) return result(unavailable("cancelled"));
   reportRejectedInputs(options, context, sourceDiscovery.rejectedPaths);
   const traversal = await traverseMarkdownSources(sourceDiscovery.sourcePaths, {
     resolver,
-    options: options,
+    options,
+    rulesBySource: sourceDiscovery.rulesBySource,
     signal: context.signal
   });
   if (traversal.kind === "unavailable") {
@@ -163,15 +169,16 @@ function noEligibleInput(): CheckResult<MarkdownLinkValidationFinalData> {
 
 function discoverMarkdownSourcePaths(
   project: CheckExecutionContext["project"],
-  files: ProjectFileSelection
+  options: ResolvedMarkdownLinkValidationOptions
 ): MarkdownSourceDiscovery {
   try {
-    const selectedPaths = collectProjectFiles(project.root, files);
+    const selectedPaths = collectProjectFiles(project.root, options.files);
     const partition = partitionProjectFilesByEligibility(selectedPaths, isMarkdownSourcePath);
     return Object.freeze({
       kind: "complete" as const,
       rejectedPaths: partition.rejectedPaths,
       selectedPathCount: selectedPaths.length,
+      rulesBySource: targetPathRulesBySource(partition.acceptedPaths, options.targetPathGroups),
       sourcePaths: partition.acceptedPaths
     });
   } catch {

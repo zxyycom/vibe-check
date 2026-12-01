@@ -252,6 +252,7 @@ Owner: `docs/checks/markdown-link-validation.md#效果与结果`
 Entities:
 
 - `bun|src/package-checks/markdown-link-validation/execution-outcomes.test.ts|default Check direct callbacks > reports safe Markdown Link findings only after a complete traversal`
+- `bun|src/package-checks/markdown-link-validation/target-path-rules.test.ts|Markdown Link target path rules > accepts at most two normal findings per occurrence in addition to rejected inputs`
 - `bun|src/package-checks/markdown-link-validation/cache-behavior.test.ts|default Check direct callbacks > uses an explicit parse-facts cache only as best-effort state`
 - `bun|src/package-checks/markdown-link-validation/cache-behavior.test.ts|default Check direct callbacks > invalidates source and direct-target parse facts by exact content bytes`
 - `bun|src/package-checks/markdown-link-validation/execution-outcomes.test.ts|default Check direct callbacks > reports a root-external target without persisting its path, fragment, or query`
@@ -268,6 +269,20 @@ Entities:
 - Every selected non-Markdown path publishes a fixed non-blocking rejection Record, contributes to the separate rejection and total finding counts, and cannot be made blocking by Link policy. All-rejected input is passed with a warning; only zero selected paths are not applicable.
 - A direct root-contained target outside source scope can provide its own anchor facts but cannot recursively create more source work.
 - Source/target limits, root canonicalization failure, and cancellation settle as `unavailable` with actionable Check-owned messages and no partial link-finding Records or final data; already classified rejection Records remain ordinary accepted facts. Zero selected input reaches `not-applicable` only after the root is usable.
+- final-data parser 接受旧计数和每处引用恰好两个普通 Finding 的新上界；拒绝超过双倍上界或小于拒绝输入数的总 Finding 数。
+
+## Case AUX-MARKDOWN-LINK-TARGET-PATH-001: 来源分组独立判定路径违规并按 Finding 呈现建议
+
+Owner: `docs/checks/markdown-link-validation.md#按来源文档禁用目标路径`
+Entities:
+
+- `bun|src/package-checks/markdown-link-validation/target-path-rules.test.ts|Markdown Link target path rules > settles integrity and sorted overlapping path matches on selected occurrences`
+- `bun|src/package-checks/markdown-link-validation/target-path-rules.test.ts|Markdown Link target path rules > checks explicit logical paths but never gives a rule remote, fragment-only or escaping targets`
+- `bun|src/package-checks/markdown-link-validation/target-path-rules.test.ts|Markdown Link target path rules > falls back per matched rule and calls suggestions only for presented findings`
+  Proves:
+- 只在顶层选中且匹配组的来源中，按规范化的显式项目路径匹配；引用式图片、含查询的路径、显式指向当前文件的链接可被命中。纯锚点、远程地址、直接或经符号链接越界的目标不交给策略回调，完整性判定仍独立。
+- 同一引用命中多组只增加一条路径 Record，并按组、规则 ID 排列全部命中。缺失目标保留原 Record，再跟随违规 Record；两者共享位置，引用与目标预算不重复计费。构造后修改输入不会改变冻结的规则选择与捕获的回调。
+- 一条明细按命中顺序给出静态和函数建议；抛错、空白结果或未设提示时仍保留带组及规则 ID 的回退。超限按 Finding 而非规则计数，省略明细的回调不执行，Record 仍包含全部命中。
 
 ## Case AUX-QUALITY-CACHE-001: Duplicate cache identity is stable
 

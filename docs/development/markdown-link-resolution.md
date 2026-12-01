@@ -43,6 +43,14 @@ resolver 再独立分类每条目的地，聚合节点存在性、类型、标�
 阶段边界、每 source / target 节点及每 256 边由私有 `setImmediate` Promise 交还真实事件循环，前后检查取消；
 不能以 `Promise.resolve` 代替。节点 I/O 串行，单次同步 parse 不可抢占，正常 Records 完整发布区间不让步。
 
+### 按引用匹配项目内目标路径
+
+`target-path-rules.ts` 在已接受的 source 集合上筛选各组，并编译该组的规则；不再枚举文件。同一目标可能由不同组的文档引用，因此规则按边判定，不挂在共享目标节点上。
+
+`records.ts` 消费已有完整性结果：仅在引用含显式路径且结果携带项目内描述时，对描述的逻辑 `target.path` 匹配。原始地址只用于区分 `#section` 与 `./self.md#section` 等同文档写法，不用于重建匹配路径。这样既保留软链接的逻辑名称，也不会把根外描述还原成宿主路径。每条边的所有命中汇成一条额外 Record，不增加目标观察或预算计费。
+
+构造器按组和规则 ID 单独绑定提示函数，只有 `finding-messages.ts` 在呈现对应明细时使用它们；Worker、JSON options 和 parse-facts cache 都不承载函数。缓存命中复用解析事实，本次路径匹配仍重新执行。公开配置、回调输入及输出见[目标路径规则](../checks/markdown-link-validation.md#按来源文档禁用目标路径)和[效果与结果](../checks/markdown-link-validation.md#效果与结果)。
+
 ## Markdown Link direct targets
 
 Markdown Link Check 只能对 source occurrence 的 direct local target 做 bounded work。lexically 位于 project root 内的

@@ -259,6 +259,17 @@ const configuredJsonSchemaCheck = jsonSchemaValidation({
 });
 ${PACKAGE_CHECK_CONSTRUCTOR_TYPE_ACCEPTANCE_SOURCE}
 ${MARKDOWN_LINT_TYPE_ACCEPTANCE_SOURCE}
+function inspectMarkdownLinkRecord(record: MarkdownLinkValidationRecordData): string {
+  if (record.reason === "forbidden-target-path") {
+    // A policy finding always has a public project path and its complete rule matches.
+    return record.target.path + record.matchedRules.map(({ groupId, ruleId }) => groupId + ":" + ruleId).join(",");
+  }
+  // @ts-expect-error integrity and rejection Records do not carry matched policy rules.
+  void record.matchedRules;
+  return record.reason;
+}
+void inspectMarkdownLinkRecord;
+
 const disabledOutput: RunOutputStatus = { enabled: false, status: "disabled" };
 
 function outputParticipantNames(outputs: RunOutputStatuses): readonly string[] {
@@ -295,7 +306,20 @@ const definition: ProjectDefinition = defineConfig({
     isolatedFunctionMetrics,
     markdownLinkValidation({
       cache: { enabled: true, directory: "/tmp/isolated-markdown-link-parse-cache" },
-      limits: { maxOccurrences: false, maxTargetReads: false }
+      limits: { maxOccurrences: false, maxTargetReads: false },
+      targetPathGroups: {
+        docs: {
+          files: { patterns: ["docs/**/*.md"] },
+          rules: { generated: {
+            targetPattern: "^build/",
+            message: (match) => {
+              // @ts-expect-error callbacks cannot replace the project-relative target.
+              match.targetPath = "/host/path";
+              return [match.sourcePath, match.targetPath, match.groupId, match.ruleId].join(" ");
+            }
+          } }
+        }
+      }
     }),
     secretCheck,
     directCheck,

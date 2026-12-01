@@ -317,7 +317,19 @@ const result = await run(
         schemas: [{ id: "__VIBE_CHECK_ISOLATED_JSON_SCHEMA_ID__", path: "schema.json" }]
       }),
       markdownLinkValidation({
-        cache: { enabled: true, directory: markdownLinkCacheDirectory }
+        cache: { enabled: true, directory: markdownLinkCacheDirectory },
+        targetPathGroups: {
+          isolated: {
+            files: { patterns: ["link-source.md"] },
+            rules: {
+              fixture: {
+                targetPattern: "^link-target[.]md$",
+                message: ({ sourcePath, targetPath }) =>
+                  `Installed suggestion for ${sourcePath} -> ${targetPath}.`
+              }
+            }
+          }
+        }
       }),
       markdownLint({ files: { patterns: ["link-source.md"] } }),
       changedFiles,

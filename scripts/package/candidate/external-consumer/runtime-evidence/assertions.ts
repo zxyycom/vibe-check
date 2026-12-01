@@ -94,7 +94,7 @@ export function assertCandidateRunEvidence(runEvidence: CandidateFixtureEvidence
   });
   assert.equal(runEvidence.markdownLinkOutcome, "passed");
   assert.deepEqual(runEvidence.markdownLinkData, {
-    findingCount: 0,
+    findingCount: 1,
     occurrenceCount: 1,
     rejectedInputCount: 0,
     sourceFileCount: 2,

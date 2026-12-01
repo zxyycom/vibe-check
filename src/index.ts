@@ -162,12 +162,17 @@ export { markdownLinkValidation } from "./package-checks/markdown-link-validatio
 export { parseMarkdownLinkValidationData } from "./package-checks/markdown-link-validation/final-data.ts";
 export type { MarkdownLinkValidationFinalData } from "./package-checks/markdown-link-validation/final-data.ts";
 export type {
+  MarkdownLinkTargetPathGroup,
+  MarkdownLinkTargetPathMessageContext,
+  MarkdownLinkTargetPathRule,
   MarkdownLinkValidationOptions,
   ResolvedMarkdownLinkValidationOptions
 } from "./package-checks/markdown-link-validation/options.ts";
 export type { MarkdownLinkValidationUnavailableReason } from "./package-checks/markdown-link-validation/execution.ts";
-export type { MarkdownLinkValidationRecordData } from "./package-checks/markdown-link-validation/records.ts";
-export type { MarkdownLinkFindingReason } from "./package-checks/markdown-link-validation/local-resolver.ts";
+export type {
+  MarkdownLinkFindingReason,
+  MarkdownLinkValidationRecordData
+} from "./package-checks/markdown-link-validation/records.ts";
 export type { FindingPolicy } from "./package-checks/code-quality-findings/policy.ts";
 export { reconcileFindingWaivers } from "./package-tools/finding-waivers/reconciliation.ts";
 export { presentCheckFindings } from "./package-tools/finding-presentation/finding-presentation.ts";

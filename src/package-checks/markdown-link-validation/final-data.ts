@@ -38,7 +38,7 @@ export function parseMarkdownLinkValidationData(data: unknown): MarkdownLinkVali
     rejectedInputCount === undefined ||
     targetReadCount > occurrenceCount ||
     findingCount < rejectedInputCount ||
-    findingCount - rejectedInputCount > occurrenceCount
+    findingCount - rejectedInputCount > 2 * occurrenceCount
   ) {
     throw invalidFinalData("markdownLinkValidation");
   }

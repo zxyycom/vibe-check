@@ -1,9 +1,13 @@
-import { snapshotExactClosedRecord } from "../../data-boundary/closed-values.ts";
+import {
+  snapshotClosedPolicyRecord,
+  snapshotExactClosedRecord
+} from "../../data-boundary/closed-values.ts";
 import { isPositiveSafeInteger } from "../../data-boundary/value-shapes.ts";
 import { validProjectFileSelection } from "../project-files/configuration.ts";
 import { validFindingPolicy } from "../code-quality-findings/policy.ts";
 import { validMarkdownLinkCacheOptions } from "./cache-options.ts";
 import type { ResolvedMarkdownLinkValidationOptions } from "./options.ts";
+import { snapshotTargetPathGroups } from "./target-path-options.ts";
 
 function boundedPositiveSafeInteger(value: unknown, maximum: number): value is number {
   return isPositiveSafeInteger(value) && value <= maximum;
@@ -12,23 +16,28 @@ function boundedPositiveSafeInteger(value: unknown, maximum: number): value is n
 export function validMarkdownLinkValidationOptions(
   value: unknown
 ): value is ResolvedMarkdownLinkValidationOptions {
-  const options = snapshotExactClosedRecord(value, [
-    "files",
-    "findingPolicy",
-    "requireExistingTargets",
-    "validateSameDocumentAnchors",
-    "validateCrossDocumentAnchors",
-    "rootExternalTargetMode",
-    "requireNonEmptyDirectories",
-    "cache",
-    "limits"
-  ]);
+  const options = snapshotClosedPolicyRecord(value, {
+    optional: ["targetPathGroups"],
+    required: [
+      "files",
+      "findingPolicy",
+      "requireExistingTargets",
+      "validateSameDocumentAnchors",
+      "validateCrossDocumentAnchors",
+      "rootExternalTargetMode",
+      "requireNonEmptyDirectories",
+      "cache",
+      "limits"
+    ]
+  });
   return options !== undefined && validOptionFields(options);
 }
 
 function validOptionFields(options: Readonly<Record<string, unknown>>): boolean {
   return (
     validProjectFileSelection(options.files) &&
+    (!Object.hasOwn(options, "targetPathGroups") ||
+      snapshotTargetPathGroups(options.targetPathGroups) !== undefined) &&
     validFindingPolicy(options.findingPolicy) &&
     validAnchorValidationOptions(options) &&
     validMarkdownLinkCacheOptions(options.cache) &&

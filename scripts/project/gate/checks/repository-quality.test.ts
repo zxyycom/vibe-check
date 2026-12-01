@@ -9,7 +9,7 @@ import micromatch from "micromatch";
 import { run as packageRun } from "@zxyycom/vibe-check";
 import {
   createRepositoryQualityChecks,
-  PROJECT_GATE_REPOSITORY_QUALITY_OPTIONS,
+  createRepositoryQualityOptions,
   repositoryQualityScannerCommands
 } from "./repository-quality.ts";
 import { createProjectGateDefinition } from "../definition.ts";
@@ -20,7 +20,7 @@ const repositoryRoot = fileURLToPath(new URL("../../../..", import.meta.url));
 
 describe("repository quality Checks", () => {
   it("uses the strict repository policy and binds only the mise-provided SCC command", () => {
-    const checks = createRepositoryQualityChecks(PROJECT_GATE_REPOSITORY_QUALITY_OPTIONS, {
+    const checks = createRepositoryQualityChecks(createRepositoryQualityOptions(repositoryRoot), {
       scc: "/tools/scc"
     });
 
@@ -102,17 +102,6 @@ describe("repository quality Checks", () => {
     ]);
     assert.equal(markdownLintCheck.options.files.useDefaultExcludes, true);
     assert.deepEqual(
-      markdownLinkValidation.options.files.patterns.filter((pattern) => pattern.startsWith("!")),
-      duplicateDetection.options.codeAreas["product-source"]?.files.patterns.filter(
-        (path) => path.startsWith("!") && !path.startsWith("!" + analyzerPathPrefix)
-      )
-    );
-    assert.deepEqual(
-      markdownLinkValidation.options.files.patterns.filter((pattern) => !pattern.startsWith("!")),
-      ["docs/**/*.md", "changes/**/*.md", "README.md", "AGENTS.md"]
-    );
-    assert.equal(markdownLinkValidation.options.files.useDefaultExcludes, true);
-    assert.deepEqual(
       { ...markdownLinkValidation.options.limits },
       {
         maxMarkdownBytes: 1_048_576,
@@ -143,13 +132,6 @@ describe("repository quality Checks", () => {
       false
     );
     assert.equal(selectsPath(docsSpecs.files, "docs/investigations/diagnose-lizard.md"), true);
-    assert.equal(
-      selectsPath(
-        markdownLinkValidation.options.files,
-        "docs/investigations/_resources/diagnose-lizard/typescript-cpu-profile.md"
-      ),
-      true
-    );
     const duplicateSchemasExamples = duplicateDetection.options.codeAreas["schemas-examples"];
     assert.ok(duplicateSchemasExamples !== undefined);
     assert.equal(
@@ -295,7 +277,7 @@ describe("repository quality Checks", () => {
     assert.notEqual(commands.scc, "scc");
     assert.equal(Object.hasOwn(commands, "lizard"), false);
 
-    const checks = createRepositoryQualityChecks(PROJECT_GATE_REPOSITORY_QUALITY_OPTIONS, {
+    const checks = createRepositoryQualityChecks(createRepositoryQualityOptions(repositoryRoot), {
       scc: "scc"
     });
     assert.equal(isAbsolute(checks.fileMetrics.options.scanner.executable), true);

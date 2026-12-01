@@ -5,7 +5,7 @@ import { describe, it } from "node:test";
 
 import { markdownLinkValidation } from "./constructor.ts";
 import { executeMarkdownLinkValidation } from "./execution.ts";
-import { createTypeScriptSourceRoot } from "../check-execution.test-support.ts";
+import { createTypeScriptSourceRoot, executeCheck } from "../check-execution.test-support.ts";
 import { execute, MARKDOWN_FILES, MARKDOWN_LINK_OPTIONS } from "./constructor.test-support.ts";
 
 describe("default Check direct callbacks", () => {
@@ -63,6 +63,14 @@ describe("default Check direct callbacks", () => {
           }
         }
       ]);
+      const disabledPolicy = markdownLinkValidation({
+        files: MARKDOWN_FILES,
+        targetPathGroups: {}
+      });
+      assert.deepEqual(
+        await executeCheck(disabledPolicy.execute, disabledPolicy.options, root),
+        defaultResult
+      );
       const blockingResult = await execute(
         executeMarkdownLinkValidation,
         MARKDOWN_LINK_OPTIONS,

@@ -39,7 +39,6 @@ export {
 } from "./local-resolution.ts";
 export type {
   EndpointProbe,
-  MarkdownLinkFindingReason,
   MarkdownLinkSource,
   MarkdownLocalResolution,
   MarkdownLocalResolutionReason,

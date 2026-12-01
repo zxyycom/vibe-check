@@ -42,14 +42,20 @@ export function collectProjectFileSets(
           .map((path) => path.replace(/^(?:\.\/)+/u, ""));
   const selected = new Map<string, readonly string[]>();
   for (const [id, selection] of entries) {
-    let paths = selectConfigPaths(candidates, selection.patterns);
-    if (selection.useDefaultExcludes !== false) {
-      const excluded = new Set(selectConfigPaths(paths, DEFAULT_PROJECT_FILE_EXCLUDES));
-      paths = paths.filter((path) => !excluded.has(path));
-    }
-    selected.set(id, freezeProjectPaths(root, paths));
+    selected.set(id, freezeProjectPaths(root, selectProjectPaths(candidates, selection)));
   }
   return selected;
+}
+
+/** Apply the shared selection policy to already acquired candidates, without filesystem work. */
+export function selectProjectPaths(
+  candidates: readonly string[],
+  selection: ProjectFileSelection
+): readonly string[] {
+  const paths = selectConfigPaths(candidates, selection.patterns);
+  if (selection.useDefaultExcludes === false) return paths;
+  const excluded = new Set(selectConfigPaths(paths, DEFAULT_PROJECT_FILE_EXCLUDES));
+  return paths.filter((path) => !excluded.has(path));
 }
 
 export function collectProjectFiles(

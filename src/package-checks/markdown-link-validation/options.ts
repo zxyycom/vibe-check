@@ -26,12 +26,40 @@ export interface MarkdownLinkValidationLimitOptions {
   readonly maxTargetReads?: number | false;
 }
 
+/** 一条命中规则的提示上下文；路径均为可公开的项目相对路径。 */
+export interface MarkdownLinkTargetPathMessageContext {
+  readonly groupId: string;
+  readonly ruleId: string;
+  readonly sourcePath: string;
+  readonly targetPath: string;
+}
+
+/** 对显式本地目标逻辑路径使用区分大小写的 Unicode 正则。 */
+export interface MarkdownLinkTargetPathRule {
+  readonly targetPattern: string;
+  /** 仅在呈现本条 Finding 明细时求值；省略或回调失败时使用通用建议。 */
+  readonly message?: string | ((context: MarkdownLinkTargetPathMessageContext) => string);
+}
+
+/** 在已选来源的子集内启用一组目标路径规则，不额外收集文件。 */
+export interface MarkdownLinkTargetPathGroup {
+  readonly files: ProjectFileSelection;
+  readonly rules: Readonly<Record<string, MarkdownLinkTargetPathRule>>;
+}
+
+export interface ResolvedMarkdownLinkTargetPathGroup {
+  readonly files: ProjectFileSelection;
+  readonly rules: Readonly<Record<string, Readonly<{ targetPattern: string; message?: string }>>>;
+}
+
 /** `markdownLinkValidation(options?)` 接受的可省略 authoring policy。 */
 export interface MarkdownLinkValidationOptions<
   Id extends string = string
 > extends PackageCheckAuthoringOptions<Id> {
   /** 参与本 Check 的 Markdown source selection；省略字段使用 package defaults。 */
   readonly files?: ProjectFileSelectionOptions;
+  /** 按区分大小写的组 ID、规则 ID 声明路径约束；省略或空映射不限制目标路径。 */
+  readonly targetPathGroups?: Readonly<Record<string, MarkdownLinkTargetPathGroup>>;
   /** local-reference finding 是否使本 Check failed；省略时为 non-blocking。 */
   readonly findingPolicy?: FindingPolicy;
   /** `false` 时缺失的本地文件或目录不构成 finding。 */
@@ -57,6 +85,8 @@ export interface MarkdownLinkValidationOptions<
 /** `markdown-link-validation` execution 消费的完整、冻结 options。 */
 export interface ResolvedMarkdownLinkValidationOptions {
   readonly files: ProjectFileSelection;
+  /** 仅保留规则与静态提示；构造时绑定的函数不进入 JSON options。 */
+  readonly targetPathGroups?: Readonly<Record<string, ResolvedMarkdownLinkTargetPathGroup>>;
   readonly findingPolicy: FindingPolicy;
   readonly requireExistingTargets: boolean;
   readonly validateSameDocumentAnchors: boolean;

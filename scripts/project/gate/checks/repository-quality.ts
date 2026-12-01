@@ -1,4 +1,5 @@
 import { PROJECT_GATE_METRIC_FILES, PROJECT_GATE_SCOPE_FILES } from "../runtime/scope-files.ts";
+import { withRepositoryMarkdownLinkFiles } from "./repository-markdown-link-files.ts";
 import { dirname, isAbsolute, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -73,6 +74,7 @@ const repositoryMarkdownLintRules = [
 ] as const satisfies NonNullable<MarkdownLintOptions["rules"]>;
 
 export interface RepositoryQualityCheckOptions {
+  readonly includeGitMarkdownFiles?: boolean;
   readonly duplicateDetection: DuplicateDetectionOptions;
   readonly fileMetrics: Omit<FileMetricsOptions, "scanner">;
   readonly functionMetrics: FunctionMetricsOptions;
@@ -92,8 +94,7 @@ export interface RepositoryQualityScannerCommands {
   readonly scc: string;
 }
 
-/** Complete repository-private policy owned by the repository-quality Check group. */
-export const PROJECT_GATE_REPOSITORY_QUALITY_OPTIONS = {
+const repositoryMetricsOptions = {
   duplicateDetection: {
     codeAreas: {
       "product-source": {
@@ -234,30 +235,57 @@ export const PROJECT_GATE_REPOSITORY_QUALITY_OPTIONS = {
           "Gate 的完整顺序 manifest 是低分支的声明清单；按行数拆分会隐藏 Check 顺序和选择，其他函数指标仍阻断。"
       }
     ]
-  },
-  markdownLint: {
-    checkId: "markdown-lint",
-    files: PROJECT_GATE_SCOPE_FILES.documentation,
-    findingPolicy: "non-blocking",
-    rules: repositoryMarkdownLintRules,
-    cache: {
-      enabled: true,
-      directory: resolve(repositoryRoot, ".cache", "vibe-check", "markdown-lint-findings")
-    }
-  },
-  markdownLinkValidation: {
-    cache: {
-      enabled: true,
-      directory: resolve(repositoryRoot, ".cache", "vibe-check", "markdown-link-parse-facts")
-    },
-    files: {
-      useDefaultExcludes: true,
-      patterns: [...PROJECT_GATE_SCOPE_FILES.documentation.patterns, ...repositoryExcludedPatterns]
-    },
-    findingPolicy: "blocking",
-    limits: { maxOccurrences: false, maxTargetReads: false }
   }
-} as const satisfies RepositoryQualityCheckOptions;
+} as const;
+
+/** Declares repository quality policy; current Markdown inputs are acquired during preparation. */
+export function createRepositoryQualityOptions(projectRoot: string) {
+  return {
+    ...repositoryMetricsOptions,
+    includeGitMarkdownFiles: true,
+    markdownLint: {
+      checkId: "markdown-lint",
+      files: PROJECT_GATE_SCOPE_FILES.documentation,
+      findingPolicy: "non-blocking",
+      rules: repositoryMarkdownLintRules,
+      cache: {
+        enabled: true,
+        directory: resolve(projectRoot, ".cache", "vibe-check", "markdown-lint-findings")
+      }
+    },
+    markdownLinkValidation: {
+      cache: {
+        enabled: true,
+        directory: resolve(projectRoot, ".cache", "vibe-check", "markdown-link-parse-facts")
+      },
+      files: {
+        useDefaultExcludes: true,
+        patterns: [
+          ...PROJECT_GATE_SCOPE_FILES.documentation.patterns,
+          ...repositoryExcludedPatterns
+        ]
+      },
+      findingPolicy: "blocking",
+      limits: { maxOccurrences: false, maxTargetReads: false },
+      targetPathGroups: {
+        "repository-markdown": {
+          files: { patterns: ["**/*"], useDefaultExcludes: false },
+          rules: {
+            tmp: { targetPattern: "^tmp(?:/|$)", message: "请改链到随文档保存的稳定材料。" },
+            cache: {
+              targetPattern: "^\\.cache(?:/|$)",
+              message: "请勿引用可清理的缓存；请改链到稳定证据。"
+            },
+            change: {
+              targetPattern: "^changes/[a-z0-9]+(?:-[a-z0-9]+)*(?:/|$)",
+              message: "请用 Change 名称和 `bun run change-plan -- show changes/<name>` 定位计划。"
+            }
+          }
+        }
+      }
+    }
+  } as const satisfies RepositoryQualityCheckOptions;
+}
 
 /** Resolves Gate-owned scanner commands without admitting ambient PATH fallbacks. */
 export function repositoryQualityScannerCommands(
@@ -273,6 +301,10 @@ export function createRepositoryQualityChecks(
   options: RepositoryQualityCheckOptions,
   scanners: RepositoryQualityScannerCommands = repositoryQualityScannerCommands()
 ): RepositoryQualityChecks {
+  const links = markdownLinkValidation({
+    ...options.markdownLinkValidation,
+    displayName: "Repository scan: Markdown links"
+  });
   return Object.freeze({
     duplicateDetection: duplicateDetection({
       ...options.duplicateDetection,
@@ -291,10 +323,8 @@ export function createRepositoryQualityChecks(
       ...options.markdownLint,
       displayName: "Repository scan: Markdown lint"
     }),
-    markdownLinkValidation: markdownLinkValidation({
-      ...options.markdownLinkValidation,
-      displayName: "Repository scan: Markdown links"
-    })
+    markdownLinkValidation:
+      options.includeGitMarkdownFiles === true ? withRepositoryMarkdownLinkFiles(links) : links
   });
 }
 

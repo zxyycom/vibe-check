@@ -78,7 +78,9 @@ Gate 私有 manifest 的 `selectionPolicy` 定义自动选择的范围：
 策略只属于 Gate，不扩展 Product API 或增加 runner。types 与 workbench 的缺陷分别可能延迟至发布前或显式运行才被发现；
 这是验收频率取舍，不是同 workload 加速。
 
-fast 固定选择 prepared candidate、Git diff whitespace、Markdown lint、Markdown links 与材料链接检查；文档基础覆盖 docs/changes Markdown 及根 README/AGENTS。Product/scripts 两 scope 的 typecheck 与 lint、format、Project Gate selection 与 package-tools/Core 闭包两条快速测试 lane 仍按各自输入 region 选择。manifest 的 `fast: "always"` 表达固定基础项，`fast: true` 表达受输入变化约束的资格，不从单次耗时推断。领域指标由显式 scope 追加；全仓指标、Case 审计、其余 routine 行为测试与安装后 docs/runtime 仍由对应范围或 changed/all 选择。
+fast 固定选择 prepared candidate、Git diff whitespace、Markdown lint、Markdown links 与材料链接检查。lint 面向 docs/changes 的 `.md` 及根 README/AGENTS；Markdown Link 还纳入全仓 Git 维护的 Markdown，检查完整性和禁用目标路径。两者各自的来源、缓存及失败边界见[仓库选择范围](gate-repository-quality.md#仓库选择范围)。
+
+Product/scripts 两 scope 的 typecheck 与 lint、format、Project Gate selection 与 package-tools/Core 闭包两条快速测试 lane 仍按各自输入 region 选择。manifest 的 `fast: "always"` 表达固定基础项，`fast: true` 表达受输入变化约束的资格，不从单次耗时推断。领域指标由显式 scope 追加；全仓指标、Case 审计、其余 routine 行为测试与安装后 docs/runtime 仍由对应范围或 changed/all 选择。
 
 **fast 通过仅表示快速反馈通过。** 日常优先使用 fast 加显式 scope，或 owner 的最窄独立入口；何时扩到 changed/all 由[交付验证](../navigation.md#交付验证)定义，不因进入交付阶段自动升级。启动摘要区分反馈档位和验收范围；定向通过不替代明确要求的完整验收，发布仍走正式 receipt+all。
 
@@ -95,8 +97,6 @@ fast 的受影响项与 changed 使用同一保守输入 region，fast 另有固
 共享 material source 可选择多个实际消费者。package tooling lane 由已登记随包材料及其生成/构建输入选择，包含受管示例的 `docs/examples/package-api-support/**` 验收支持源，不由调查或决策文档选择。Test Evidence 对 Case 账本及当前行为 owner 所在的文档目录保守选择，同目录内的非 owner 文档仍可能唤起它；新增 owner 路径须由 selection 测试闭合。调查和决策文档不是行为 owner。
 
 `prepared-package-candidate`、Git diff whitespace 在 fast/changed 固定选择；repository material links 在 changed 任意文件变更时选择。changed 的 package artifact、external-consumer provider 与 installed docs/runtime consumer 共用完整 package 输入 region，包含 Product、注册随包材料、构建脚本与依赖配置；不以“只改正文”漏掉真实发布输入。Markdown link validation 在 changed 任意文件变更时扫描完整 corpus，覆盖 region 外链接目标的反向依赖。对应 scope、focused preset 和 `--all` 可不依赖 change flag 强制选择其成员。
-
-Markdown lint 与 Markdown Link 保持完整 corpus，并使用各自缓存；具体配置及安全边界见 [Gate repository quality](gate-repository-quality.md#仓库选择范围)。
 
 材料 JSON、Schema、Schema publication 与 machine example Checks 各自按 changed 与其输入 region 选择，也可由对应 scope、materials preset 或 all 强制选择。`markdown-lint` 使用共享表的文档范围 input，并属于 `quality` preset。schema-publication 的输入包含发布 schema 与 v4 schema source；machine example 的生成读取完整 Product 执行与输出模型，因此它保守覆盖 Product 非测试 `src/**`，但普通 scripts 或无关 docs 不会命中其 region。具体映射由 `runtime/change-regions.ts` 声明；可信零匹配不触发 change 条件，Git unavailable 时 changed 保守执行全部 routine，scoped 仍保持 fast 加指定范围的边界。
 

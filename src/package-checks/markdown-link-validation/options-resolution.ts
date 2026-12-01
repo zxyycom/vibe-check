@@ -10,6 +10,7 @@ import {
 import { DEFAULT_FINDING_POLICY, resolveFindingPolicy } from "../code-quality-findings/policy.ts";
 import { resolveMarkdownLinkCacheOptions } from "./cache-options.ts";
 import type { ResolvedMarkdownLinkValidationOptions } from "./options.ts";
+import { resolveTargetPathPolicy, type TargetPathMessageCallbacks } from "./target-path-options.ts";
 import { validMarkdownLinkValidationOptions } from "./options-validation.ts";
 
 const DEFAULT_LIMITS = Object.freeze({
@@ -22,9 +23,12 @@ const DEFAULT_FILES = Object.freeze({
 });
 
 /** 将可省略 Markdown link policy 物化为完整、冻结的 execution options。 */
-export function resolveMarkdownLinkValidationOptions(
-  value: unknown
-): ResolvedMarkdownLinkValidationOptions | undefined {
+export function resolveMarkdownLinkValidationOptions(value: unknown):
+  | Readonly<{
+      options: ResolvedMarkdownLinkValidationOptions;
+      callbacks: TargetPathMessageCallbacks;
+    }>
+  | undefined {
   const input = snapshotClosedRecord(value);
   if (!isMarkdownLinkValidationInput(input)) return undefined;
   const limits = resolvedLimits(input.limits);
@@ -38,22 +42,23 @@ export function resolveMarkdownLinkValidationOptions(
     cache === undefined
   )
     return undefined;
-  const candidate = optionsCandidate(input, files, findingPolicy, limits, cache);
+  const policy = resolveTargetPathPolicy(input.targetPathGroups);
+  if (policy === undefined) return undefined;
+  const candidate = canonicalizeJsonObject({
+    ...targetIntegrityOptions(input),
+    files,
+    findingPolicy,
+    limits,
+    cache,
+    ...(policy.groups === undefined ? {} : { targetPathGroups: policy.groups })
+  });
   return candidate !== undefined && validMarkdownLinkValidationOptions(candidate)
-    ? candidate
+    ? { options: candidate, callbacks: policy.callbacks }
     : undefined;
 }
 
-function optionsCandidate(
-  input: Readonly<Record<string, unknown>>,
-  files: Exclude<ReturnType<typeof resolvedFiles>, undefined>,
-  findingPolicy: Exclude<ReturnType<typeof resolveFindingPolicy>, undefined>,
-  limits: Readonly<Record<string, unknown>>,
-  cache: ResolvedMarkdownLinkValidationOptions["cache"]
-) {
-  return canonicalizeJsonObject({
-    files,
-    findingPolicy,
+function targetIntegrityOptions(input: Readonly<Record<string, unknown>>) {
+  return {
     requireExistingTargets:
       input.requireExistingTargets === undefined ? true : input.requireExistingTargets,
     validateSameDocumentAnchors:
@@ -63,10 +68,8 @@ function optionsCandidate(
     rootExternalTargetMode:
       input.rootExternalTargetMode === undefined ? "report" : input.rootExternalTargetMode,
     requireNonEmptyDirectories:
-      input.requireNonEmptyDirectories === undefined ? false : input.requireNonEmptyDirectories,
-    cache,
-    limits
-  });
+      input.requireNonEmptyDirectories === undefined ? false : input.requireNonEmptyDirectories
+  };
 }
 
 function isMarkdownLinkValidationInput(
@@ -77,6 +80,7 @@ function isMarkdownLinkValidationInput(
     hasRequiredAndOptionalRecordKeys(input, {
       optional: [
         "files",
+        "targetPathGroups",
         "findingPolicy",
         "requireExistingTargets",
         "validateSameDocumentAnchors",

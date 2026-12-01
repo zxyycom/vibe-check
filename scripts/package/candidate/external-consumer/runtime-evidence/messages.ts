@@ -56,7 +56,17 @@ const expectedRunMessages: readonly ExpectedRunMessage[] = [
 /** Verifies the fixture's quality findings and terminal presentation messages. */
 export function assertDuplicateAndTerminalMessages(value: unknown): void {
   if (!isUnknownArray(value)) throw new TypeError("isolated Run checkMessages must be an array");
-  assert.equal(value.length, 6);
+  const linkMessages = value
+    .filter(isRecord)
+    .filter(({ checkId }) => checkId === "markdown-link-validation");
+  assert.equal(value.length, expectedRunMessages.length + linkMessages.length);
+  assert.equal(linkMessages.length, 2);
+  assert.ok(linkMessages.some(({ code }) => code === "invalid-local-links"));
+  assert.ok(linkMessages.every(({ level }) => level === "warning"));
+  const detail = linkMessages.find(({ code }) => code === "finding-detail")?.message;
+  assert.ok(typeof detail === "string");
+  assert.match(detail, /forbidden-target-path/u);
+  assert.ok(detail.includes("Installed suggestion for link-source.md -> link-target.md."));
   for (const expected of expectedRunMessages) {
     assert.deepEqual(findRunMessage(value, expected), expected);
   }

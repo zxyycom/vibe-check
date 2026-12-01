@@ -6,7 +6,18 @@ const cacheDirectory = new URL(".vibe-check/markdown-link-parse-cache", import.m
 const definition = defineConfig({
   checks: [
     markdownLinkValidation({
-      cache: { enabled: true, directory: cacheDirectory }
+      cache: { enabled: true, directory: cacheDirectory },
+      targetPathGroups: {
+        readme: {
+          files: { patterns: ["README.md"] },
+          rules: {
+            build: {
+              targetPattern: "^build(?:/|$)",
+              message: ({ targetPath }) => `请用随项目保存的材料替代 ${targetPath}。`
+            }
+          }
+        }
+      }
     })
   ],
   outputs: {

@@ -7,7 +7,7 @@ type RootExternalTargetMode = "ignore" | "report" | "validate";
 const NOT_LOCAL_FILE_URI: unique symbol = Symbol("not-local-file-uri");
 
 /** Markdown local-link finding Record 的稳定 reason。 */
-export type MarkdownLinkFindingReason =
+export type MarkdownLinkIntegrityReason =
   | "anchor-on-directory"
   | "anchor-target-not-markdown"
   | "empty-directory"
@@ -72,7 +72,7 @@ type MarkdownLocalResolution =
   | Readonly<{ readonly kind: "valid"; readonly target: MarkdownSafeTargetDescriptor }>
   | Readonly<{
       readonly kind: "finding";
-      readonly reason: MarkdownLinkFindingReason;
+      readonly reason: MarkdownLinkIntegrityReason;
       readonly target: MarkdownSafeTargetDescriptor;
     }>
   | Readonly<{ readonly kind: "unavailable"; readonly reason: MarkdownLocalResolutionReason }>;
@@ -157,11 +157,7 @@ function parsePathAndFragment(
   isFileUri: boolean
 ): ParsedLocalDestination | "not-local" | null {
   const hashIndex = rawDestination.indexOf("#");
-  const queryIndex = rawDestination.indexOf("?");
-  const pathEnd = [hashIndex, queryIndex]
-    .filter((index) => index >= 0)
-    .reduce((smallest, index) => Math.min(smallest, index), rawDestination.length);
-  const rawPath = rawDestination.slice(0, pathEnd);
+  const rawPath = localPathComponent(rawDestination);
   const rawFragment = hashIndex >= 0 ? rawDestination.slice(hashIndex + 1) : null;
   const decodedPath = decodeLocalComponent(rawPath);
   const decodedFragment = rawFragment === null ? null : decodeLocalComponent(rawFragment);
@@ -176,6 +172,12 @@ function parsePathAndFragment(
     fragment: decodedFragment,
     isAbsolute: isFileUri || path.isAbsolute(resolvedPath)
   });
+}
+
+/** Also distinguishes an explicit self-link from a fragment/query-only same-document reference. */
+export function localPathComponent(rawDestination: string): string {
+  const end = rawDestination.search(/[?#]/u);
+  return end < 0 ? rawDestination : rawDestination.slice(0, end);
 }
 
 function decodeLocalComponent(rawComponent: string): string | null {
@@ -293,7 +295,7 @@ export function valid(target: MarkdownSafeTargetDescriptor): MarkdownLocalResolu
 }
 
 export function finding(
-  reason: MarkdownLinkFindingReason,
+  reason: MarkdownLinkIntegrityReason,
   target: MarkdownSafeTargetDescriptor
 ): MarkdownLocalResolution {
   return Object.freeze({ kind: "finding" as const, reason, target });

@@ -8,7 +8,7 @@ import { collectProjectFiles, defineConfig, run } from "@zxyycom/vibe-check";
 import { createScopedProjectGateSelection } from "../runtime/controls.ts";
 import {
   createRepositoryQualityChecks,
-  PROJECT_GATE_REPOSITORY_QUALITY_OPTIONS
+  createRepositoryQualityOptions
 } from "./repository-quality.ts";
 import { scopedRepositoryQualityOptions } from "./scoped-metrics.ts";
 
@@ -16,6 +16,7 @@ describe("Gate scoped metrics", () => {
   it("intersects domain unions with existing metric policies and escapes literal paths", () => {
     const root = mkdtempSync(join(tmpdir(), "gate-scoped-metrics-"));
     try {
+      const full = createRepositoryQualityOptions(root);
       const markdown = "src/package-checks/markdown-lint/literal[1].ts";
       const otherMarkdown = "src/package-checks/markdown-link-validation/link.ts";
       const json = "src/package-checks/json-validation/json.ts";
@@ -34,7 +35,7 @@ describe("Gate scoped metrics", () => {
       ];
       for (const path of sourcePaths) fixtureFile(root, path, "export const value = 1;\n");
       const options = scopedRepositoryQualityOptions(
-        PROJECT_GATE_REPOSITORY_QUALITY_OPTIONS,
+        full,
         createScopedProjectGateSelection([
           "product-json-tests",
           "product-markdown-tests",
@@ -61,9 +62,7 @@ describe("Gate scoped metrics", () => {
         assert.deepEqual(
           Object.keys(check.options.codeAreas),
           Object.keys(
-            PROJECT_GATE_REPOSITORY_QUALITY_OPTIONS[
-              check.checkId === "file-metrics" ? "fileMetrics" : "duplicateDetection"
-            ].codeAreas
+            full[check.checkId === "file-metrics" ? "fileMetrics" : "duplicateDetection"].codeAreas
           )
         );
       }
@@ -93,7 +92,7 @@ describe("Gate scoped metrics", () => {
 
       const single = createRepositoryQualityChecks(
         scopedRepositoryQualityOptions(
-          PROJECT_GATE_REPOSITORY_QUALITY_OPTIONS,
+          full,
           createScopedProjectGateSelection(["product-markdown-tests"]),
           root
         ),
@@ -114,7 +113,7 @@ describe("Gate scoped metrics", () => {
   it("keeps full modes and explicit metric scopes complete without an empty-scope fallback", () => {
     const root = mkdtempSync(join(tmpdir(), "gate-scoped-empty-"));
     try {
-      const full = PROJECT_GATE_REPOSITORY_QUALITY_OPTIONS;
+      const full = createRepositoryQualityOptions(root);
       for (const selection of [
         undefined,
         { kind: "fast" as const },
@@ -162,6 +161,7 @@ describe("Gate scoped metrics", () => {
   it("retains duplicate comparison across selected domains inside the original area", async () => {
     const root = mkdtempSync(join(tmpdir(), "gate-scoped-duplicates-"));
     try {
+      const full = createRepositoryQualityOptions(root);
       const first = "src/package-checks/markdown-lint/first.ts";
       const second = "src/package-checks/json-validation/second.ts";
       const unrelated = "src/package-checks/secret-detection/third.ts";
@@ -172,7 +172,7 @@ describe("Gate scoped metrics", () => {
       ).join("\n");
       for (const path of [first, second, unrelated]) fixtureFile(root, path, source);
       const options = scopedRepositoryQualityOptions(
-        PROJECT_GATE_REPOSITORY_QUALITY_OPTIONS,
+        full,
         createScopedProjectGateSelection(["product-markdown-tests", "product-json-tests"]),
         root
       );

@@ -39,7 +39,7 @@ const check = markdownLinkValidation({
 
 **本仓库策略**：Gate 使用一个覆盖全部维护文档的阻断组。三类禁用目标是根目录 `tmp/`、`.cache/` 和 `changes/<name>` 本身及其后代，最后一类按 Change 的 kebab-case 名称匹配，是否仍存在不影响判定。`changes/` 根目录、随报告保存的稳定证据、正文以代码标明的操作路径不属于这些违规引用。活动计划用名称定位：`bun run change-plan -- show changes/<name>`。这些目录不是包的默认值。
 
-Gate 保留原 Markdown Link 来源，并补齐当前工作树中 Git 跟踪或未忽略的新 Markdown 普通文件（后缀与 Check 一致），包括归档及常规文档目录外的文件。两份清单取并集去重，转义为顶层 `files` 的精确路径，设 `useDefaultExcludes: false`。全仓组在这份已选清单内用 `{ patterns: ["**/*"], useDefaultExcludes: false }` 匹配，避免已跟踪的生成文档只查断链而漏查禁区。Git 或文件取得失败不能当作空清单；其他 Gate Checks 的来源不变。
+Gate 在 Markdown Link 获准执行后收集来源：保留原范围，并补齐当前工作树中 Git 跟踪或未忽略的新 Markdown 普通文件（后缀与 Check 一致），包括归档及常规文档目录外的文件。两份清单取并集去重，转义为顶层 `files` 的精确路径，设 `useDefaultExcludes: false`。全仓组在这份已选清单内用 `{ patterns: ["**/*"], useDefaultExcludes: false }` 匹配。Git 或文件取得失败仅使这一项不可用；未选择 Markdown Link 时不读取这份清单。其他 Gate Checks 的来源不变。
 
 ### Resulting Impacts
 

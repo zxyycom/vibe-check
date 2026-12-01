@@ -38,7 +38,18 @@ import { validMarkdownLinkValidationOptions } from "./options-validation.ts";
  * const definition = defineConfig({
  *   checks: [
  *     markdownLinkValidation({
- *       cache: { enabled: true, directory: cacheDirectory }
+ *       cache: { enabled: true, directory: cacheDirectory },
+ *       targetPathGroups: {
+ *         readme: {
+ *           files: { patterns: ["README.md"] },
+ *           rules: {
+ *             build: {
+ *               targetPattern: "^build(?:/|$)",
+ *               message: ({ targetPath }) => `请用随项目保存的材料替代 ${targetPath}。`
+ *             }
+ *           }
+ *         }
+ *       }
  *     })
  *   ],
  *   outputs: {
@@ -84,6 +95,7 @@ export function markdownLinkValidation(
     options,
     [
       "files",
+      "targetPathGroups",
       "findingPolicy",
       "requireExistingTargets",
       "validateSameDocumentAnchors",
@@ -106,7 +118,8 @@ export function markdownLinkValidation(
     ...input.definition,
     execute: defineContextCallback("check.execute", {
       contextNeeds: ["project", "records", "signal"],
-      callback: executeMarkdownLinkValidation
+      callback: (preparedOptions: ResolvedMarkdownLinkValidationOptions, context) =>
+        executeMarkdownLinkValidation(preparedOptions, context, resolvedOptions.callbacks)
     }),
     parseData: parseMarkdownLinkValidationData,
     prepare: (preparedOptions) =>
@@ -125,6 +138,6 @@ export function markdownLinkValidation(
               }
             ]
           },
-    options: resolvedOptions
+    options: resolvedOptions.options
   });
 }

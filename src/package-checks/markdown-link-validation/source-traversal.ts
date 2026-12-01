@@ -1,6 +1,6 @@
 import { setImmediate } from "node:timers/promises";
 
-import type { MarkdownLinkOccurrence } from "./markdown-parser.ts";
+import type { CompiledTargetPathRule } from "./target-path-rules.ts";
 import type {
   MarkdownLinkSource,
   MarkdownLocalResolution,
@@ -8,12 +8,17 @@ import type {
   MarkdownLocalResolver
 } from "./local-resolution.ts";
 import type { ResolvedMarkdownLinkValidationOptions } from "./options.ts";
-import { buildMarkdownLinkRecordCandidate, type MarkdownLinkRecordCandidate } from "./records.ts";
+import {
+  appendMarkdownLinkRecords,
+  type MarkdownSourceReference,
+  type MarkdownLinkRecordCandidate
+} from "./records.ts";
 import type { MarkdownLinkValidationUnavailableReason } from "./unavailable-reasons.ts";
 
 interface MarkdownTraversalRun {
   readonly options: ResolvedMarkdownLinkValidationOptions;
   readonly resolver: MarkdownLocalResolver;
+  readonly rulesBySource: ReadonlyMap<string, readonly CompiledTargetPathRule[]>;
   readonly signal: AbortSignal;
 }
 export type MarkdownLinkValidationUnavailable = Readonly<{
@@ -28,13 +33,8 @@ export type MarkdownLinkTraversal =
       readonly sourceFileCount: number;
     }>
   | MarkdownLinkValidationUnavailable;
-interface SourceReference {
-  readonly sourcePath: string;
-  readonly occurrenceIndex: number;
-  readonly occurrence: MarkdownLinkOccurrence;
-}
 interface SourceReferences {
-  readonly references: SourceReference[];
+  readonly references: MarkdownSourceReference[];
   readonly requests: MarkdownLocalResolutionRequest[];
   occurrenceCount: number;
 }
@@ -55,7 +55,7 @@ export async function traverseMarkdownSources(
   if ("kind" in resolutions) {
     return unavailableTraversal(resolutions.reason);
   }
-  const candidates = await settleReferenceCandidates(collected.references, resolutions, run.signal);
+  const candidates = await settleReferenceCandidates(collected.references, resolutions, run);
   if ("kind" in candidates) {
     return candidates;
   }
@@ -134,9 +134,9 @@ function exceedsOccurrenceBudget(count: number, limit: number | false): boolean 
 }
 
 async function settleReferenceCandidates(
-  references: readonly SourceReference[],
+  references: readonly MarkdownSourceReference[],
   resolutions: readonly MarkdownLocalResolution[],
-  signal: AbortSignal
+  run: MarkdownTraversalRun
 ): Promise<MarkdownLinkRecordCandidate[] | MarkdownLinkValidationUnavailable> {
   const candidates: MarkdownLinkRecordCandidate[] = [];
   for (const [index, reference] of references.entries()) {
@@ -144,20 +144,17 @@ async function settleReferenceCandidates(
     if (resolution === undefined) {
       throw new Error("A reference graph must settle every registered edge");
     }
-    const candidate = buildMarkdownLinkRecordCandidate(
-      reference.sourcePath,
-      reference.occurrenceIndex,
-      reference.occurrence,
-      resolution
+    appendMarkdownLinkRecords(
+      candidates,
+      reference,
+      resolution,
+      run.rulesBySource.get(reference.sourcePath)
     );
-    if (candidate !== undefined) {
-      candidates.push(candidate);
-    }
-    if ((index + 1) % 256 === 0 && !(await checkpoint(signal))) {
+    if ((index + 1) % 256 === 0 && !(await checkpoint(run.signal))) {
       return unavailableTraversal("cancelled");
     }
   }
-  if (!(await checkpoint(signal))) {
+  if (!(await checkpoint(run.signal))) {
     return unavailableTraversal("cancelled");
   }
   return candidates;
