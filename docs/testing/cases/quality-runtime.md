@@ -423,10 +423,11 @@ Owner: `docs/checks/markdown-lint.md#逐文件-findings-缓存`
 Entities:
 
 - `bun|src/package-checks/markdown-lint/findings-cache.test.ts|Markdown lint findings cache > keys per-file findings by source content and selected rules`
+- `bun|src/package-checks/markdown-lint/findings-cache-backend-version.test.ts|Markdown lint cache backend version > computes then reuses findings with the installed backend in Node`
 
 Proves:
 
-- 未变化的逐文件结果命中缓存；内容或所选规则变化时重新计算。
+- 真实 Node 加载已安装的 markdownlint 后，首次计算、再次命中，返回相同规则、行号和范围的 Finding。内容或所选规则变化时，重新计算并返回新结果。
 
 ## Case QUALITY-RUNTIME-MARKDOWN-LINT-CACHE-FAULTS: Markdown lint 缓存故障回退
 
@@ -434,11 +435,12 @@ Owner: `docs/checks/markdown-lint.md#逐文件-findings-缓存`
 Entities:
 
 - `bun|src/package-checks/markdown-lint/findings-cache.test.ts|Markdown lint findings cache > recomputes invalid or unwritable cache entries and respects cancellation`
-- `bun|src/package-checks/markdown-lint/findings-cache.test.ts|Markdown lint findings cache > continues fresh lint without caching when the backend version is unavailable`
+- `bun|src/package-checks/markdown-lint/findings-cache-backend-version.test.ts|Markdown lint cache backend version > continues fresh lint without caching when the backend version is unavailable`
 
 Proves:
 
-- 损坏或不可写的缓存退回实时 lint，无法取得 backend 版本时不缓存但仍实时 lint；取消不会伪装为命中。
+- 缓存损坏或无法写入时，仍计算并返回原文中的 Finding；调用已取消时返回取消结果。
+- backend 版本查询抛错或返回空串时，两次调用均实时给出同一 Finding，不创建缓存目录。
 
 ## Case QUALITY-RUNTIME-MARKDOWN-LINT-WAIVERS: Markdown lint 完整精确对账保留证据
 
