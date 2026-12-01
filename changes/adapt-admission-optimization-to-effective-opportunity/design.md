@@ -42,7 +42,7 @@ Change acquisition 和 Scheduler lifecycle 保持由现有 owner 承担；策略
 4. **Bounded hybrid candidates.** 无有效分支时走最小 deterministic path；状态空间有界时比较 branch-and-bound；较大且预测可信时比较 learned/critical-path heuristic。Router 成本纳入测量，数据不可信、搜索超限或 candidate failure 时确定性 fallback。
 5. **Model-relative exact search.** 穷举复用 public `AdmissionState` legality，并由 evidence-owned virtual clock/prediction 计算目标；在真实 admission/settlement boundary 以 rolling horizon 重规划。它只承诺模型内结果，并受 deterministic tie-break、state-expansion、time、memory guard 和可复跑 fallback 约束。
 6. **Rare-path protection.** Narrow/warm 证明日常 fixed cost 被节省覆盖；wide/full/cold、history-missing/stale、source-unavailable 和 manual-force 分别证明图规模、模型缺失及恢复路径没有被常见缓存样本掩盖。Timing 在 baseline 建立前只作 observation；进入 Plan 时再预注册 comparison、噪声处理与 adoption/non-regression 门槛。
-7. **Downstream reconciliation.** Workload、facts 和 candidate family 收敛后，再以证据重写、拆分或 not-adopt [`optimize-learned-admission-strategy`](../optimize-learned-admission-strategy/proposal.md)；[`add-scheduler-performance-reference`](../add-scheduler-performance-reference/design.md) 仅承接有独立判断价值的指标。
+7. **Downstream reconciliation.** Workload、facts 和 candidate family 收敛后，再以证据重写、拆分或 not-adopt `optimize-learned-admission-strategy` 的 proposal；`add-scheduler-performance-reference` 的 design 仅承接有独立判断价值的指标。
 
 ### Resulting Impacts
 

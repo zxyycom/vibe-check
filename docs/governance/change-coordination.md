@@ -10,7 +10,7 @@
 每次开始或恢复 Change 工作前依次执行：
 
 1. 运行 `bun run change-plan -- list changes`，确认目标仍是当前直接成员，并读取其 stage、任务进度和 Plan 距离。
-2. 读取目标 Change 的 `proposal.md`、`design.md` 和存在时的 `tasks.md`，确认 Outcome、开放问题、Resume Conditions 与 Readiness。
+2. 下文以名称指代 Change。用 `bun run change-plan -- show changes/<name>` 读取目标的 `proposal.md`、`design.md` 和存在时的 `tasks.md`，确认 Outcome、开放问题、Resume Conditions 与 Readiness。
 3. 确认日常工作区位于 `main`，且硬前置的稳定提交已包含在当前实施基线中；发现其它分支时先核对授权，不沿用它继续普通 Change 工作。
 4. 检查同批任务是否修改相同源码 owner、lockfile、Gate、Case 账本或稳定文档 owner；有重叠时串行实施和提交，保留其它任务的改动。
 5. 在当前 `main` 上限定本次写入范围与验证对象。前置变化后，下游先重新复核；发布工作区另按[发布流程](../tooling/package-release.md#发布工作区冻结源与交接)准备。
@@ -27,9 +27,9 @@ artifacts 决定。
 
 | 优先级 | 当前 Change | 进入条件与完成出口 |
 | --- | --- | --- |
-| P1 | [`add-composable-feature-config-packages`](../../changes/add-composable-feature-config-packages/proposal.md) | 以真实 Gate 组合与 building guide 证明重复成本为前提，再固定 fragment grammar、冲突规则与 Gate projection；指南交付本身不证明需要新抽象。 |
+| P1 | `add-composable-feature-config-packages` | 以真实 Gate 组合与 building guide 证明重复成本为前提，再固定 fragment grammar、冲突规则与 Gate projection；指南交付本身不证明需要新抽象。 |
 
-当前 Gate 范围改造见 [`unify-gate-domain-scopes`](../../changes/unify-gate-domain-scopes/proposal.md)：与其它任务的 Gate、Case 和 owner 文档写入串行；不依赖 Config packages 的公共抽象。
+当前 Gate 范围改造见 `unify-gate-domain-scopes`：与其它任务的 Gate、Case 和 owner 文档写入串行；不依赖 Config packages 的公共抽象。
 
 ### 并行与提交边界
 
@@ -40,6 +40,7 @@ owner 时，实施与提交必须串行。
 | --- | --- | --- |
 | Config packages | scheduler 证据、公开 API 使用调查 | 需要真实组合成本证据，且会改变 package authoring/Definition owner。 |
 | Scheduler evidence queue | 文档和独立 corpus 调查 | 若改 scheduler/runtime，按以下证据队列内部顺序串行。 |
+| `add-markdown-link-target-path-rules` | 独立验证全仓文档范围和目标路径规则。 | 实施时与修改同一 Gate 文档选择或 Markdown Link 结果契约的工作串行。 |
 
 每个 Change 仍须按自身 artifacts、测试和用户授权实施；新的 blocking policy 或公共抽象须有独立证据。
 
@@ -53,15 +54,15 @@ Scheduler 的当前行为由 runtime、Architecture、API mechanics、
 和[虚拟评估 Decision](../decisions/evaluate-admission-heuristics-with-seeded-virtual-workloads.md)承接。以下队列只协调
 当前 Change 的证据顺序：
 
-1. [`add-scheduler-performance-reference`](../../changes/add-scheduler-performance-reference/proposal.md) 现在可以完成
+1. `add-scheduler-performance-reference` 现在可以完成
    consumer 价值、measurement sufficiency 与命名门禁。
-2. [`adapt-admission-optimization-to-effective-opportunity`](../../changes/adapt-admission-optimization-to-effective-opportunity/proposal.md)
+2. `adapt-admission-optimization-to-effective-opportunity`
    以当前 [Project Definition](../development/project-definition.md#flag-enabled-checks) 已拥有的 effective selection，建立分层 workload、opportunity facts、算法成本和
    adoption/non-regression 门槛。Performance reference 只在具有独立判断价值时进入该证据。
-3. [`optimize-learned-admission-strategy`](../../changes/optimize-learned-admission-strategy/proposal.md) 保持暂停；上一步
+3. `optimize-learned-admission-strategy` 保持暂停；上一步
    收敛后，根据新证据重写、拆分或以 not-adopt 结束旧 Plan。
 
-[`add-invocation-fail-fast-policy`](../../changes/add-invocation-fail-fast-policy/proposal.md) 取得真实 workload，并闭合
+`add-invocation-fail-fast-policy` 取得真实 workload，并闭合
 pending outcome、observer 与 drain 语义后才能激活。若它先激活，应在新的 Scheduler corpus、terminal evidence
 与 timing baseline 冻结前完成，因为这些结果会成为后续比较的新输入。
 
@@ -71,9 +72,9 @@ pending outcome、observer 与 drain 语义后才能激活。若它先激活，�
 
 | 当前 Change | 恢复条件 |
 | --- | --- |
-| [`add-html-link-validation`](../../changes/add-html-link-validation/proposal.md) | 命名 consumer 与 corpus 已明确 source kinds、supported attributes、parser 和本地 target 语义。 |
-| [`add-network-link-validation`](../../changes/add-network-link-validation/proposal.md) | 命名 consumer、安全 input acquisition、显式网络授权和 hermetic SSRF/redirect/DNS 证据齐备；恢复时重新形成 Plan。 |
-| [`decide-file-metrics-public-scc-expansion`](../../changes/decide-file-metrics-public-scc-expansion/proposal.md) | 出现当前 executable-only contract 无法满足的具体 consumer outcome，再评审独立 public contract。 |
+| `add-html-link-validation` | 命名 consumer 与 corpus 已明确 source kinds、supported attributes、parser 和本地 target 语义。 |
+| `add-network-link-validation` | 命名 consumer、安全 input acquisition、显式网络授权和 hermetic SSRF/redirect/DNS 证据齐备；恢复时重新形成 Plan。 |
+| `decide-file-metrics-public-scc-expansion` | 出现当前 executable-only contract 无法满足的具体 consumer outcome，再评审独立 public contract。 |
 
 ## Worktree 与合入规则
 
